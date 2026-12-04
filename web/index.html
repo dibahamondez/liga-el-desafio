@@ -1430,18 +1430,29 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
      Así, cuando sale una edición nueva, sus mazos y sus legendarias aparecen solos. Si un mazo ya estaba en la lista fija,
      se toman de MTGJSON sus legendarias (lista oficial). Sin internet o si GitHub no responde, queda la lista fija. */
   const MAZOS_URL = "https://raw.githubusercontent.com/dibahamondez/liga-el-desafio/main/web/mazos-extra.json", MAZOS_CK = "__mazos_extra";
+  // "Mazo Collector's Edition (FINAL FANTASY X)" → "Mazo"; también en claves "Edición|Mazo ..." ya guardadas
+  // MTGJSON además nombra algunos mazos con la saga al final ("Counter Blitz (FINAL FANTASY X)"): también es el mismo mazo
+  const COL_RE = /\s+Collector['’]?s Edition(\s*\([^)]*\))?\s*$/i;
+  const nomBase = n => String(n).replace(COL_RE, "").replace(/\s*\([^)]*\)\s*$/, "");
+  const kBase = k => typeof k === "string" ? nomBase(k) : k;
+  const canonDeck = d => { if (d && typeof d.k === "string") d.k = kBase(d.k); return d; };
+  const canonHist = e => { if (e && Array.isArray(e.jugadores)) e.jugadores.forEach(canonDeck); return e; };
   function agregarMazos(lista){
     let n = 0;
     const porNombre = {}; PRECONS.forEach(p => porNombre[fold(p[1]).trim()] = p);
     (lista || []).forEach(m => {
       if (!Array.isArray(m)) return;
-      const [set, name, cmd, legs0] = m; if (!set || !name || !cmd) return;
+      const [set, name0, cmd, legs0] = m; if (!set || !name0 || !cmd) return;
+      // Collector's Edition: es el mismo mazo que el normal. Se muestra con el nombre base, se cuenta junto con él
+      // y se usa el arte del collector (código de edición = sufijo del archivo de MTGJSON, p. ej. ..._M3C → m3c)
+      const esCol = COL_RE.test(name0), name = nomBase(name0);
+      const col = esCol ? (String(m[5] || "").split("_").pop() || "").toLowerCase() : "";
       const legs = Array.isArray(legs0) && legs0.length ? legs0.slice() : [cmd];
       if (!legs.some(l => fold(l) === fold(cmd))) legs.unshift(cmd);
       const ya = porNombre[fold(name).trim()];
-      if (ya){ const k = ya[0] + "|" + ya[1]; if (DECK[k]){ DECK[k].legs = [...new Set([DECK[k].cmd].concat(legs))]; ya[3] = DECK[k].legs; } return; }
+      if (ya){ const k = ya[0] + "|" + ya[1]; if (DECK[k]){ DECK[k].legs = [...new Set([DECK[k].cmd].concat(legs))]; ya[3] = DECK[k].legs; if (col && !DECK[k].col){ DECK[k].col = col; n++; } } return; }
       const fila = [set, name, cmd, legs]; PRECONS.unshift(fila); porNombre[fold(name).trim()] = fila;
-      const k = set + "|" + name; DECK[k] = {set, name, cmd, legs}; DECK_BY_LABEL[name + " — " + set] = k; n++;
+      const k = set + "|" + name; DECK[k] = {set, name, cmd, legs}; if (col) DECK[k].col = col; DECK_BY_LABEL[name + " — " + set] = k; n++;
     });
     return n;
   }
@@ -1762,6 +1773,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
 
   function normalize(st){
     st.cfg = Object.assign({}, DEFCFG, st.cfg || {});
+    (st.players || []).forEach(p => canonDeck(p.deck));
     st.rounds.forEach(r => r.tables.forEach(t => { if (t.result && typeof t.result !== "object") t.result = null; }));
     if (!st.timer) st.timer = {running:false, endAt:0, left:st.cfg.min * 60000};
     return st;
@@ -3326,7 +3338,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     ciRefresh();
   }
   // Ilustración del comandante de un mazo: los precon de MH3 usan la del collector edition
-  const artMazo = k => { const d = k && DECK[k]; if (!d) return ""; return artUrl(d.cmd, /modern horizons 3/i.test(d.set) ? "m3c" : null); };
+  const colDe = k => { const d = k && DECK[k]; return d ? (d.col || (/modern horizons 3/i.test(d.set) ? "m3c" : null)) : null; };
+  const artMazo = k => { const d = k && DECK[k]; if (!d) return ""; return artUrl(d.cmd, colDe(k)); };
   async function cargarArte(){
     const want = [...artPend].filter(n => !artPedidos.has(fold(n).trim())); artPend.clear();
     if (!want.length) return;
@@ -4669,7 +4682,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const h = document.querySelector("#cnt .cnt-hub b"); if (!h || !S) return;
     const ms = remaining(); h.textContent = fmt(ms); h.parentElement.classList.toggle("tarde", ms < 0); h.parentElement.classList.toggle("poco", ms >= 0 && ms < 300000); h.parentElement.classList.toggle("pausa", !S.timer.running);
     // las ilustraciones llegan de Scryfall de a poco: se repinta cuando aparece alguna
-    if (document.querySelector("#cnt [data-sinarte]") && CNT.seats.some(p => cntCmds(p).some(c => artUrl(c)))) cntPintar();
+    if (document.querySelector("#cnt [data-sinarte]") && CNT.seats.some(p => cntCmds(p).some(c => artUrl(c, colDe((deckOf(p) || {}).k))))) cntPintar();
   }
   // Orientación de cada panel: el contenido mira hacia el jugador sentado en ese lado de la mesa
   function cntLayout(n, ancho, alto){
@@ -4687,7 +4700,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   const cntModo = pid => cntVista === pid ? "victima" : cntVista ? "atk:" + cntVista : CNT.out[pid] ? "fuera" : CNT.pend && CNT.pend.pid === pid ? "pend" : "vida";
   function cntPanel(pid, i, L){
     const [r, c, span] = L.area[i], rot = L.rot[i], vivo = !CNT.out[pid], cmds = cntCmds(pid);
-    const arts = cmds.map(n => artUrl(n)).filter(Boolean);
+    const dk = (deckOf(pid) || {}).k, arts = cmds.map(n => artUrl(n, colDe(dk))).filter(Boolean);
     const fondo = arts.length > 1 ? `<span class="cnt-bg dos"><i style="background-image:url('${esc(arts[0])}')"></i><i style="background-image:url('${esc(arts[1])}')"></i></span>`
       : arts[0] ? `<span class="cnt-bg"><i style="background-image:url('${esc(arts[0])}')"></i></span>` : `<span class="cnt-bg vacio" data-sinarte="1"></span>`;
     const grid = `grid-row:${r + 1}${span ? " / span " + span : ""};grid-column:${c + 1}`;
@@ -5945,7 +5958,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (M.mode === "local") return;
     if (SOLO_ORG){ puerta("No se pudo conectar con el servidor de la liga. Revisa tu internet y recarga la página.", false, true); return; }
     M.mode = "local"; M.admin = true; M.reason = reason || "";
-    try { const h = localStorage.getItem(HKEY); if (h) hist = JSON.parse(h) || {}; } catch(e){}
+    try { const h = localStorage.getItem(HKEY); if (h) hist = JSON.parse(h) || {}; Object.values(hist).forEach(canonHist); } catch(e){}
     try { const r = localStorage.getItem(LKEY); if (r) S = normalize(JSON.parse(r)); } catch(e){}
     try { const c = localStorage.getItem(CKEY); if (c) CAL = Object.assign({ligas:{}}, JSON.parse(c)); } catch(e){}
     autoCalendario();
@@ -6026,9 +6039,9 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
         render(); autoApply();
       }, fail);
       db.doc(CAL_DOC).onSnapshot(s => { const d = s.exists ? s.data() : null; CAL = Object.assign({ligas:{}}, d || {}); calListo = true; autoCalendario(); if (ready){ render(); if (view === "stats") renderStats(); if (view === "salon") renderSalon(); } }, () => {});
-      db.collection("vinculos").onSnapshot(q => { links = {}; linkData = {}; q.docs.forEach(d => { const v = d.data(); if (v && v.pid){ links[d.id] = v.pid; linkData[d.id] = v; } }); if (ready){ render(); autoApply(); } }, () => {});
-      db.collection("historial").onSnapshot(q => { hist = {}; q.docs.forEach(d => { const v = d.data(); if (v && (v.liga || "precon") === LIGA_DATOS) hist[d.id] = Object.assign({id:d.id}, v); }); if (view === "stats") renderStats(); }, () => {});
-      db.collection("inscripciones").onSnapshot(q => { regs = {}; q.docs.forEach(d => { const v = d.data(); if (v) regs[d.id] = v; }); if (ready) render(); }, () => {});
+      db.collection("vinculos").onSnapshot(q => { links = {}; linkData = {}; q.docs.forEach(d => { const v = d.data(); if (v && v.pid){ canonDeck(v.deck); links[d.id] = v.pid; linkData[d.id] = v; } }); if (ready){ render(); autoApply(); } }, () => {});
+      db.collection("historial").onSnapshot(q => { hist = {}; q.docs.forEach(d => { const v = d.data(); if (v && (v.liga || "precon") === LIGA_DATOS) hist[d.id] = canonHist(Object.assign({id:d.id}, v)); }); if (view === "stats") renderStats(); }, () => {});
+      db.collection("inscripciones").onSnapshot(q => { regs = {}; q.docs.forEach(d => { const v = d.data(); if (v){ canonDeck(v.deck); regs[d.id] = v; } }); if (ready) render(); }, () => {});
       if (c.admin) db.collection("contactos").onSnapshot(q => { contactos = {}; q.docs.forEach(d => { const v = d.data(); if (v) contactos[d.id] = v; }); if (ready){ render(); if (view === "stats") renderStats(); } }, () => {});
       db.collection("votos").onSnapshot(q => { votes = {}; q.docs.forEach(d => { const v = d.data(); if (v) votes[d.id] = v; }); if (ready){ render(); autoApply(); } }, () => {});
       db.collection("jueces").onSnapshot(q => { juecesIds = new Set(q.docs.map(d => d.id)); if (ready){ render(); if (view === "stats") renderStats(); } }, () => {});
