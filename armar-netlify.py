@@ -12,7 +12,7 @@ for nombre in ("index.html", "jugador.html"):   # jugador.html se mantiene para 
     open(os.path.join(OUT, nombre), "w", encoding="utf8").write(portal)
 org = open(os.path.join(SRC, "index.html"), encoding="utf8").read()
 assert "const PORTAL = false;" in org
-org = org.replace("<head>", '<head>\n<meta name="robots" content="noindex, nofollow">', 1)
+org = org.replace("<head>", '<head>\n<meta name="robots" content="noindex, nofollow">\n<script>window.__SOLO_ORG=1;document.documentElement.classList.add("gate")</script>', 1)
 open(os.path.join(OUT, "organizador.html"), "w", encoding="utf8").write(org)
 for f in ("privacidad.html", "config.js", "conexion.js", "logo.png", "logo-256.png", "favicon.png", "apple-touch-icon.png", "manifest.webmanifest", "mazos-extra.json"):
     shutil.copy(os.path.join(SRC, f), OUT)

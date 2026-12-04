@@ -1102,9 +1102,26 @@ body.display .hdr-right{display:none}
 .links.decks li .combo-list{position:static;margin-top:4px}
 .neg{color:#ff6b5e;font-weight:700}
 body.display .buch,body.display .mesa.bucket,body.display #moveHint{display:none}
+/* Panel del organizador en la web (/organizador): nada se muestra hasta que entra una cuenta organizadora */
+#orgGate{display:none}
+html.gate body > :not(#orgGate):not(.acc-back){display:none!important}
+html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px 16px}
+.og-card{max-width:420px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px 22px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.og-card img{width:84px;height:84px}
+.og-card h1{margin:0;font-family:var(--f-display);font-weight:900;font-size:22px;text-transform:uppercase;letter-spacing:.03em}
+.og-card p{margin:0;color:var(--muted);line-height:1.45}
+.og-card .og-err{color:#ff8a7a}
+.og-card a{color:var(--muted);font-size:13px}
 </style>
 </head>
 <body>
+<div id="orgGate" role="main"><div class="og-card">
+  <img src="logo-256.png" alt="" width="84" height="84">
+  <h1>Panel del organizador</h1>
+  <p id="ogMsg">Conectando…</p>
+  <button class="btn" id="ogBtn" type="button" hidden>Entrar como organizador</button>
+  <a href="./">Ir a la página de jugadores</a>
+</div></div>
 
 
 <div class="drawer-back" id="menuBack" hidden></div>
@@ -1451,6 +1468,14 @@ body.display .buch,body.display .mesa.bucket,body.display #moveHint{display:none
   const M = {mode:"connecting", db:null, user:null, admin:false, uid:null, email:null};
   // Portal de jugadores: mismo link terminado en #jugador. Muestra solo lo del jugador, sin controles de organizador.
   const PORTAL = true;
+  // /organizador en la web: la página queda bloqueada hasta que entra una cuenta organizadora (la app de escritorio no lo usa)
+  const SOLO_ORG = !PORTAL && !!window.__SOLO_ORG;
+  function puerta(msg, conBoton, esError){
+    const m = document.getElementById("ogMsg"), b = document.getElementById("ogBtn");
+    if (!m) return;
+    m.textContent = msg; m.classList.toggle("og-err", !!esError);
+    b.hidden = !conBoton; b.onclick = () => window.Auth && window.Auth.open("login");
+  }
   const ADMUI = () => M.admin && !PORTAL;
   // Ventana de proyección de la app de escritorio (modo 2 pantallas): muestra lo que elige el organizador desde la otra pantalla
   const TV_APP = !PORTAL && !!new URLSearchParams(location.search).get("pantalla");
@@ -5918,6 +5943,7 @@ body.display .buch,body.display .mesa.bucket,body.display #moveHint{display:none
   const within = (p, ms, def) => Promise.race([Promise.resolve(p).catch(() => def), new Promise(r => setTimeout(() => r(def), ms))]);
   function startLocal(reason){
     if (M.mode === "local") return;
+    if (SOLO_ORG){ puerta("No se pudo conectar con el servidor de la liga. Revisa tu internet y recarga la página.", false, true); return; }
     M.mode = "local"; M.admin = true; M.reason = reason || "";
     try { const h = localStorage.getItem(HKEY); if (h) hist = JSON.parse(h) || {}; } catch(e){}
     try { const r = localStorage.getItem(LKEY); if (r) S = normalize(JSON.parse(r)); } catch(e){}
@@ -5944,6 +5970,19 @@ body.display .buch,body.display .mesa.bucket,body.display #moveHint{display:none
     if (TEST && !M.dev) M.admin = false;
     M.uid = c.session ? c.session.user.id : null;
     M.email = c.session ? (c.session.user.email || "").toLowerCase() : null;
+    if (SOLO_ORG && !M.admin){
+      let aviso = ""; try { aviso = sessionStorage.getItem("__ogAviso") || ""; sessionStorage.removeItem("__ogAviso"); } catch(e){}
+      if (M.uid){
+        // Cuenta que no es organizadora: se cierra la sesión aquí y no se muestra nada de la liga
+        try { sessionStorage.setItem("__ogAviso", "La cuenta " + (M.email || "") + " no es organizadora de la liga. Entra con una cuenta de organizador."); } catch(e){}
+        puerta("Esta cuenta no es organizadora. Cerrando sesión…", false, true);
+        window.Auth.logout(); return;
+      }
+      puerta(aviso || "Entra con tu cuenta de organizador para ver el panel.", true, !!aviso);
+      if (!aviso) window.Auth.open("login");
+      return;
+    }
+    if (SOLO_ORG) document.documentElement.classList.remove("gate");
     const acc = $("btnAccount"); acc.hidden = false;
     if (APP_ORG){
       // Cuenta fija del PC: muestra cuál es y permite cambiarla (por si cambia la contraseña u otro organizador)
