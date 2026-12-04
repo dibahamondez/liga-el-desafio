@@ -5964,6 +5964,15 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const {db, user} = c;
     M.db = db; M.user = user; M.perfil = c.perfil;
     M.admin = c.admin; M.dev = !!(c.admin && c.dev); M.juez = !!c.juez;
+    // Organizador que entra con su cuenta en la página pública: pasa directo al panel del organizador (teléfono o PC).
+    // Con ?jugador=1 (link "Portal de jugadores" del panel) se queda en la vista de jugador y ve un botón para volver al panel.
+    if (PORTAL && c.admin && !window.desafioApp){
+      const qs = new URLSearchParams(location.search); qs.delete("cuenta");
+      const verJugador = qs.has("jugador"); qs.delete("jugador");
+      const destino = "organizador.html" + (qs.toString() ? "?" + qs : "");
+      if (!verJugador){ location.replace(destino); return; }
+      const o = $("lnkOther"); if (o){ o.hidden = false; o.textContent = "Panel del organizador"; o.setAttribute("href", destino); }
+    }
     // En la página pública (portal) nadie gestiona: organizadores y jueces trabajan desde la app de escritorio
     if (PORTAL){ M.admin = false; M.dev = false; M.juez = false; }
     // Liga de testeo: cualquiera con el link la puede ver (p. ej. desde el celular), pero solo el desarrollador la maneja
@@ -6075,6 +6084,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const acts = $("menuActions");
     ["conn", "btnAccount", "lnkOther", "btnDisplay", "btnTest"].forEach(id => { const el = $(id); if (el) acts.appendChild(el); });
     const other = $("lnkOther"); if (other) other.href = other.getAttribute("href").split("?")[0] + "?liga=" + LIGA + (TEST ? "&test=1" : "");
+    // Desde /organizador, "Portal de jugadores" abre la vista de jugador sin volver a mandarlo al panel
+    if (SOLO_ORG && other) other.href += "&jugador=1";
     let cierre = null;
     const open = on => {
       const d = $("menuDrawer"), bk = $("menuBack");
