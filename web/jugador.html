@@ -500,8 +500,12 @@ body.cnt-on{overflow:hidden}
 .cnt-delta.neg{color:#ffb1a3}
 .cnt-delta.on{opacity:1;transform:none}
 .cnt-ic{transition:transform .15s,background .2s;position:absolute;bottom:10px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);color:#fff;font-size:17px;display:grid;place-items:center;cursor:pointer;z-index:2}
-.cnt-ic.cmdb{left:calc(50% - 46px)}
-.cnt-ic.cntb{left:calc(50% + 8px)}
+/* Daño de comandante: grande y arriba al centro de cada panel. El nombre pasa abajo, ☠ a la esquina de abajo
+   y los contadores (veneno, etc.) a la esquina de arriba */
+.cnt-ic.cmdb{top:8px;bottom:auto;left:calc(50% - 26px);width:52px;height:52px;font-size:28px;line-height:1;border-width:2px;border-color:rgba(255,255,255,.6);background:rgba(0,0,0,.55);box-shadow:0 3px 12px rgba(0,0,0,.45)}
+.cnt-ic.cntb{bottom:8px;left:auto;right:10px;width:34px;height:34px;font-size:15px}
+.cnt-pnl .cnt-nm{top:auto;bottom:10px;padding:0 50px}
+.cnt-pnl .cnt-chips{top:12px;left:10px;right:auto;justify-content:flex-start;flex-wrap:wrap;max-width:calc(50% - 40px)}
 .cnt-chips{position:absolute;top:34px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
 .cnt-chip{background:rgba(0,0,0,.55);border-radius:999px;padding:2px 9px;font:700 13px system-ui}
 .cnt-chip.veneno{color:#8dff7a}
@@ -1786,6 +1790,9 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     return st;
   }
   function commit(){
+    // La ventana de proyección (2 pantallas) solo muestra: nunca guarda. Si guardara, su copia (que puede venir un poco
+    // atrasada) pisaría lo que el organizador acaba de hacer en el panel, por ejemplo el reloj.
+    if (TV_APP){ render(); return; }
     if (M.mode === "local"){ try { localStorage.setItem(LKEY, JSON.stringify(S)); } catch(e){} }
     if (canalTV && !TV_APP && M.admin) try { canalTV.postMessage({S: JSON.parse(JSON.stringify(S))}); } catch(e){}
     if (M.mode === "local"){}
@@ -2076,7 +2083,10 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
 
   /* ---------- Histórico y estadísticas ---------- */
   const HKEY = "liga-commander-desafio-hist" + (B3 ? "-b3" : "") + SUF;
-  const BONO_MAZOS = 3, BONO_PTS = 3;
+  // Bono de variedad: cada mazo (o comandante en B3) distinto del mes suma +1 punto, máximo +3.
+  // Hasta noviembre 2026 regía la regla anterior (+3 solo con 3 o más distintos): los meses pasados no cambian.
+  const BONO_MAZOS = 3, BONO_DESDE = "2026-12";
+  const bonoDe = (n, mes) => (!mes || mes >= BONO_DESDE) ? Math.min(n || 0, BONO_MAZOS) : ((n || 0) >= BONO_MAZOS ? 3 : 0);
   const CKEY = "liga-commander-desafio-cal" + (B3 ? "-b3" : "") + SUF;
   let CAL = {ligas:{}};          // {ligas: {"2026-10": {mes, fechas:["2026-10-10", ...]}}}
   // Correos de jugadores: tabla "contactos", visible solo para organizadores (clave = nombre normalizado)
@@ -2298,11 +2308,11 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       p.fechas++; p.base += j.pts; p.w += j.w; p.kills += j.kills; p.s += j.s; p.pj += j.pj; p.buch += j.buch || 0; p.neg += j.neg || 0;
       const dk = j.k || (j.cmd ? "c:" + j.cmd : ""); if (dk){ p.decks[dk] = (p.decks[dk] || 0) + 1; const ym = mesDe(e); (p.porMes[ym] = p.porMes[ym] || new Set()).add(dk); }
     }));
-    // Bono de variedad: +BONO_PTS por cada mes en que el jugador usó al menos BONO_MAZOS mazos distintos
+    // Bono de variedad, mes a mes (ver bonoDe)
     Object.values(P).forEach(p => {
       const meses = Object.values(p.porMes);
       p.distintos = statMonth === "all" ? Object.keys(p.decks).length : (meses[0] ? meses[0].size : 0);
-      p.bono = meses.filter(st => st.size >= BONO_MAZOS).length * BONO_PTS;
+      p.bono = Object.entries(p.porMes).reduce((a, [ym, st]) => a + bonoDe(st.size, ym), 0);
       p.pts = p.base + p.bono;
     });
     const stand = Object.values(P).sort((a, b) => b.pts - a.pts || b.kills - a.kills || b.buch - a.buch || b.w - a.w || a.nombre.localeCompare(b.nombre));
@@ -2369,7 +2379,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       })() : ""}
       ${evs.length && STADM() ? `<div class="summary"><span><b>${inMonth.length}</b>${inMonth.length === 1 ? "jornada" : "jornadas"}</span><span><b>${stand.length}</b>jugadores</span><span><b>${totK}</b>kills</span></div>` : ""}
       ${!evs.length ? '<div class="empty"><b>Aún no hay jornadas</b>Cuando se registren resultados en la liga, aquí aparecerán el standing del mes y los rankings de mazos y comandantes.</div>' : `
-      <div class="card"><div class="sec-head" style="margin:0"><h3>Standing ${statMonth === "all" ? "histórico" : "de " + monthLabel(statMonth).toLowerCase()}${standVis.length < stand.length ? " · Top " + standVis.length : ""}</h3>${topSel}</div><p class="card-sub">Suma de puntos de todas las jornadas del período, más el <b>bono de variedad: +${BONO_PTS} pts</b> para quien juegue al menos ${BONO_MAZOS} ${B3 ? "comandantes" : "mazos"} distintos entre las ${statMonth === "all" ? "fechas" : ((calOf(statMonth) && calOf(statMonth).fechas.length) || FECHAS_MES) + " fechas"} del mes. ${statMonth === cm ? "El bono del mes en curso queda firme al cierre del mes." : ""} Desempate: kills, Buchholz y victorias.</p>
+      <div class="card"><div class="sec-head" style="margin:0"><h3>Standing ${statMonth === "all" ? "histórico" : "de " + monthLabel(statMonth).toLowerCase()}${standVis.length < stand.length ? " · Top " + standVis.length : ""}</h3>${topSel}</div><p class="card-sub">Suma de puntos de todas las jornadas del período, más el <b>bono de variedad: +1 pt por cada ${B3 ? "comandante" : "mazo"} distinto (máximo +${BONO_MAZOS})</b> jugado entre las ${statMonth === "all" ? "fechas" : ((calOf(statMonth) && calOf(statMonth).fechas.length) || FECHAS_MES) + " fechas"} del mes. ${statMonth === cm ? "El bono del mes en curso queda firme al cierre del mes." : ""} Desempate: kills, Buchholz y victorias.</p>
         <div class="stand-scroll"><table><thead><tr><th class="pos-h">#</th><th class="l">Jugador</th><th class="ayuda" title="Puntos" tabindex="0">Pts</th><th class="ayuda" tabindex="0" title="Puntos negativos: penalizaciones y warnings">Neg</th><th class="ayuda" title="Puntos ganados en las mesas (sin el bono)" tabindex="0">Base</th><th class="ayuda" title="Bono por variedad: puntos extra por jugar con distintos mazos o comandantes en el mes" tabindex="0">Bono</th><th>${B3 ? "Comandantes" : "Mazos"}</th><th class="ayuda" title="Fechas jugadas" tabindex="0">Fechas</th><th class="ayuda" title="Victorias" tabindex="0">V</th><th class="ayuda" title="Kills" tabindex="0">K</th><th class="ayuda" title="Partidas jugadas" tabindex="0">PJ</th><th class="l">${B3 ? "Comandante más usado" : "Mazo más usado"}</th></tr></thead><tbody>${standVis.map((p, i) => {
           const top = Object.entries(p.decks).sort((a, b) => b[1] - a[1])[0];
           const pk = fold(p.nombre).trim();
@@ -2559,7 +2569,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     // posición en el standing del mes (con bono)
     const P = {};
     evs.filter(e => mesDe(e) === cm).forEach(e => e.jugadores.forEach(j => { const k = fold(j.nombre).trim(); const p = P[k] = P[k] || {pts:0, w:0, kills:0, buch:0, d:new Set()}; p.pts += j.pts; p.w += j.w; p.kills += j.kills; p.buch += j.buch || 0; const dk = j.k || (j.cmd ? "c:" + j.cmd : ""); if (dk) p.d.add(dk); }));
-    Object.values(P).forEach(p => p.pts += p.d.size >= BONO_MAZOS ? BONO_PTS : 0);
+    Object.values(P).forEach(p => p.pts += bonoDe(p.d.size, cm));
     const order = Object.entries(P).sort((a, b) => b[1].pts - a[1].pts || b[1].kills - a[1].kills || b[1].buch - a[1].buch || b[1].w - a[1].w).map(x => x[0]);
     const pos = order.indexOf(key);
     const decks = {}, cmds = {}, rivals = {};
@@ -2579,7 +2589,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
         <div class="kpi"><b>${tot.w}</b><span>Victorias</span></div>
         <div class="kpi"><b>${tot.k}</b><span>Kills</span></div>
         <div class="kpi"><b class="${tot.neg ? "neg" : ""}">${tot.neg ? "−" + tot.neg : 0}</b><span>Puntos negativos</span></div>
-        <div class="kpi"><b class="${monthDecks.size >= BONO_MAZOS ? "ok-t" : ""}">${Math.min(monthDecks.size, BONO_MAZOS)}/${BONO_MAZOS}</b><span>${B3 ? "Comandantes" : "Mazos"} este mes (bono +${BONO_PTS})</span></div>
+        <div class="kpi"><b class="${monthDecks.size >= BONO_MAZOS ? "ok-t" : ""}">${Math.min(monthDecks.size, BONO_MAZOS)}/${BONO_MAZOS}</b><span>${B3 ? "Comandantes" : "Mazos"} este mes (bono +${bonoDe(monthDecks.size, cm)})</span></div>
       </div>
       <div class="mine-grid">
         <div class="box"><h3>Últimas fechas</h3><ul class="hist">${mine.slice(0, 6).map(({e, j}) => `<li><span class="r">${fmtDate(e.fecha)}</span><span class="vs">${DECK[j.k] ? esc(DECK[j.k].name) : "–"} · ${j.w} V · ${j.kills} K</span><span class="res ${j.pts >= 6 ? "w" : ""}">${j.pts} pts${j.neg ? ` (−${j.neg})` : ""}${e.enCurso ? " · En curso" : ""}</span></li>`).join("") || '<li><span class="vs">Todavía no hay fechas registradas.</span></li>'}</ul></div>
@@ -2731,7 +2741,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       });
       // Solo el organizador lo deja guardado (apenas se sepa que es organizador); para los demás se arma igual en pantalla
       if (nuevo) autoPend = true;
-      if (autoPend && M.mode === "live" && M.admin){ autoPend = false; M.db.doc(CAL_DOC).set(JSON.parse(JSON.stringify(CAL))).catch(() => { autoPend = true; }); }
+      if (autoPend && M.mode === "live" && M.admin && !TV_APP){ autoPend = false; M.db.doc(CAL_DOC).set(JSON.parse(JSON.stringify(CAL))).catch(() => { autoPend = true; }); }
       else if (autoPend && M.mode === "local"){ autoPend = false; try { localStorage.setItem(CKEY, JSON.stringify(CAL)); } catch(e){} }
     } catch(e){}
   }
@@ -2849,7 +2859,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       p.fechas++; p.base += j.pts; p.kills += j.kills; p.buch += j.buch || 0; p.w += j.w;
       const dk = j.k || (j.cmd ? "c:" + j.cmd : ""); if (dk) p.d.add(dk);
     }));
-    Object.values(P).forEach(p => p.pts = p.base + (p.d.size >= BONO_MAZOS ? BONO_PTS : 0));
+    Object.values(P).forEach(p => p.pts = p.base + bonoDe(p.d.size, mes));
     return Object.values(P).sort((a, b) => b.pts - a.pts || b.kills - a.kills || b.buch - a.buch || b.w - a.w || a.nombre.localeCompare(b.nombre));
   }
   // Ganadores anteriores (pizarras del salón de la fama de la tienda). Las ligas sin mes usan una clave "2000-NN" solo para ordenarlas.
@@ -3018,7 +3028,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       <li><b>No se permiten los mazos de Secret Lair.</b></li>
       <li>Al inscribirte eliges tu precon y su comandante. Los mazos de todos se muestran cuando empieza la ronda 1.</li>
     </ul></div>
-    <div class="card"><h3>Bono de variedad</h3><p style="margin:0">Quien juegue al menos <b>${BONO_MAZOS} mazos distintos</b> entre las ${FECHAS_MES} fechas del mes suma <b>+${BONO_PTS} puntos</b> en el standing mensual. El bono del mes en curso queda firme al cierre del mes.</p></div>
+    <div class="card"><h3>Bono de variedad</h3><p style="margin:0">Cada <b>mazo distinto</b> que juegues entre las ${FECHAS_MES} fechas del mes suma <b>+1 punto</b> en el standing mensual, hasta un máximo de <b>+${BONO_MAZOS}</b> (con ${BONO_MAZOS} mazos distintos). El bono del mes en curso queda firme al cierre del mes.</p></div>
     <div class="card"><h3>Jornada y mesas</h3><ul>
       <li><b>${c.rounds} rondas</b> de <b>${c.min} minutos</b>.</li>
       <li>${emparejo}</li>
