@@ -1153,11 +1153,12 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   <div class="ev-h"><h3 id="evTit">Evento especial</h3><button class="acc-x" type="button" id="evX" aria-label="Cerrar">×</button></div>
   <p class="msg" id="evEstado" style="margin:0"></p>
   <div class="field"><label for="evNombre">Nombre del evento</label><input id="evNombre" maxlength="32" placeholder="Ej.: Modo C, Torneo de verano" autocomplete="off"></div>
+  <div class="field"><label for="evModo">Modo de juego</label><select id="evModo"><option value="commander">Commander casual · mesas de 4</option><option value="draft">Draft · 1 vs 1</option><option value="prerelease">Prerelease · 1 vs 1</option></select><small class="note" id="evModoNota"></small></div>
   <div class="row">
     <div class="field"><label for="evMin">Minutos por ronda</label><input type="number" id="evMin" min="10" max="180" value="60"></div>
     <div class="field"><label for="evRondas">Cantidad de rondas</label><input type="number" id="evRondas" min="1" max="8" value="3"></div>
   </div>
-  <p class="note" style="margin:0">Se juega como la liga (mesas, reportes desde el celular, reloj y standing), pero <b>solo cuentan las victorias</b>. Mientras esté habilitado, a los jugadores les aparece junto a Precon y Bracket 3 y se inscriben con su cuenta. Hay un evento a la vez: crear uno nuevo reemplaza al anterior.</p>
+  <p class="note" style="margin:0">Se juega como la liga (mesas, reportes desde el celular, reloj y standing), pero <b>solo cuentan las victorias</b>. En Draft y Prerelease las mesas son de 1 vs 1 (si son impares, uno queda con bye y gana la ronda) y no se declara comandante. Mientras esté habilitado, a los jugadores les aparece junto a Precon y Bracket 3 y se inscriben con su cuenta. Hay un evento a la vez: crear uno nuevo reemplaza al anterior.</p>
   <span class="err" id="evErr"></span>
   <div class="row"><button class="btn primary" id="evCrear" type="button">Crear y habilitar</button><button class="btn ghost" id="evIr" type="button" hidden>Ir al evento</button><button class="btn ghost" id="evOff" type="button" hidden>Deshabilitar evento</button></div>
 </div></div>
@@ -1448,6 +1449,9 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   const EV_DOC = "liga/evento" + SUF, EV_CK = "__evento" + SUF;
   let EVENTO = (() => { try { return JSON.parse(localStorage.getItem(EV_CK)) || null; } catch(e){ return null; } })();
   const evActivo = () => !!(EVENTO && EVENTO.activo && EVENTO.nombre);
+  // Modo de juego del evento: Commander casual (mesas de 4) o Draft / Prerelease (1 vs 1, sin comandante, 20 vidas)
+  const MODOS_EV = {commander:{nombre:"Commander casual", mesa:4, txt:"mesas de 4"}, draft:{nombre:"Draft", mesa:2, txt:"1 vs 1"}, prerelease:{nombre:"Prerelease", mesa:2, txt:"1 vs 1"}};
+  const modoEv = () => MODOS_EV[(EVENTO && EVENTO.modo) || "commander"] || MODOS_EV.commander;
   const LIGAS = {precon:{nombre:"Liga Precon", dia:"Sábados", dow:6}, b3:{nombre:"Liga Bracket 3", dia:"Jueves", dow:4},
     evento:{nombre:(EVENTO && EVENTO.nombre) || "Evento especial", dia:"Evento", dow:new Date().getDay(), corto:(EVENTO && EVENTO.nombre) || "Evento"}};
   const DOW = LIGAS[LIGA].dow, DIA_NOMBRE = EV ? "día del evento" : B3 ? "jueves" : "sábado";
@@ -1560,6 +1564,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     return juez ? `<span class="avw juez" title="Juez de la liga">${img}<span class="av-badge" aria-hidden="true">⚖</span></span>` : img;
   };
   let S = null, links = {}, linkData = {}, votes = {}, regs = {}, names = {}, focus = null, editDeck = null, editReg = null;
+  // Evento 1 vs 1 (Draft, Prerelease): mesas de 2, bye si son impares, sin comandante
+  const UNO = () => EV && (S && S.cfg && S.cfg.mesa ? S.cfg.mesa === 2 : modoEv().mesa === 2);
   let regsTodas = {}, pintarLigas = () => {};
   // En el evento solo valen las inscripciones hechas para el evento habilitado ahora (las de eventos anteriores se ignoran)
   const filtrarRegs = () => { regs = {}; Object.entries(regsTodas).forEach(([id, v]) => { if (!EV || (EVENTO && v.ev === EVENTO.id)) regs[id] = v; }); };
@@ -1682,7 +1688,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   function cmdLine(pid, long){
     const d = deckOf(pid);
     if (d && !verTodo() && !(M.uid && links[M.uid] === pid)) return OCULTO;
-    if (!d) return `<span class="cmd none">${B3 ? "Sin comandante declarado" : "Sin mazo declarado"}</span>`;
+    if (!d) return UNO() ? "" : `<span class="cmd none">${B3 ? "Sin comandante declarado" : "Sin mazo declarado"}</span>`;
     if (B3 || !d.k) return `<span class="cmd">${ciTag(ciFor(d.c, d.ci))}${esc(d.c || "")}</span>`;
     const deck = DECK[d.k];
     return `<span class="cmd" title="${esc(deckLabel(d.k))}">${ciTag(ciFor(d.c || (deck && deck.cmd)))}${esc(d.c || (deck && deck.cmd) || "")}${deck ? " · " + esc(long ? deckLabel(d.k) : deck.name) : ""}</span>`;
@@ -1981,16 +1987,16 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     return `<div class="reg-form" id="${prefix}Form">
       <div class="field"><label for="${prefix}First">Nombre</label><input id="${prefix}First" autocomplete="off" value="${esc(r ? r.first : "")}"></div>
       <div class="field"><label for="${prefix}Last">Apellido</label><input id="${prefix}Last" autocomplete="off" value="${esc(r ? r.last : "")}"></div>
-      ${B3 ? `<div class="field wide"><label for="${prefix}Cmd">Comandante</label>${cmdSearchHTML(prefix + "Cmd", c, r && r.deck && r.deck.ci)}</div>` :
+      ${UNO() ? "" : B3 ? `<div class="field wide"><label for="${prefix}Cmd">Comandante</label>${cmdSearchHTML(prefix + "Cmd", c, r && r.deck && r.deck.ci)}</div>` :
       `<div class="field wide"><label for="${prefix}Deck">Mazo preconstruido</label>${comboHTML(prefix + "Deck", k ? deckLabel(k) : "", "Busca por mazo, set o comandante")}</div>
       <div class="field wide"><label for="${prefix}Cmd">Comandante</label>${comboHTML(prefix + "Cmd", c, "Elige primero el mazo")}</div>`}
-      ${partnerHTML(prefix, c2, r && r.deck && r.deck.ci)}
+      ${UNO() ? "" : partnerHTML(prefix, c2, r && r.deck && r.deck.ci)}
       ${prefix === "rgA" ? `<div class="field wide"><label for="${prefix}Email">Correo (opcional · para contacto)</label><input id="${prefix}Email" type="email" autocomplete="off" inputmode="email" value="${esc(r && r.email || "")}" placeholder="nombre@correo.cl"></div>` : ""}
       ${BR3 && prefix === "rgS" ? `<label class="chk-rules wide"><input type="checkbox" id="${prefix}Rules" ${r && r.deck ? "checked" : ""}> <span>Mi mazo cumple las <a href="#" data-goto-reglas>reglas de la Liga Bracket 3</a> (máx. 3 Game Changers, sin MLD, combos de 2 cartas con CMC 7 o más).</span></label>` : ""}
-      <div class="row wide"><button class="btn primary" type="button" data-reg-save="${prefix}">${r && r.deck ? "Guardar cambios" : "Inscribir"}</button>${r && prefix === "rgA" ? '<button class="btn ghost" type="button" data-reg-cancel>Cancelar</button>' : ""}<span class="err" id="${prefix}Err"></span></div></div>`;
+      <div class="row wide"><button class="btn primary" type="button" data-reg-save="${prefix}">${r && (r.deck || (UNO() && r.first)) ? "Guardar cambios" : "Inscribir"}</button>${r && prefix === "rgA" ? '<button class="btn ghost" type="button" data-reg-cancel>Cancelar</button>' : ""}<span class="err" id="${prefix}Err"></span></div></div>`;
   }
   function readReg(prefix, selfId){
-    const v = id => $(prefix + id).value.trim().replace(/\s+/g, " ");
+    const v = id => { const el = $(prefix + id); return el ? el.value.trim().replace(/\s+/g, " ") : ""; };
     const first = nombreBonito(v("First")), last = nombreBonito(v("Last")), k = B3 ? "" : DECK_BY_LABEL[v("Deck")], c1 = v("Cmd"), c2 = !B3 && hasPartner(prefix) ? v("Cmd2") : "";
     const errNom = nombreRealErr(first, "nombre") || nombreRealErr(last, "apellido");
     if (errNom){ $(prefix + "Err").textContent = errNom; return null; }
@@ -2005,12 +2011,12 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       if (malo){ $(prefix + "Err").textContent = `${malo} no puede ser comandante de ${DECK[k].name}: su identidad de color (${ciNombre(ciDeEf(malo))}) no es la del mazo (${ciNombre(dk)}).`; return null; }
       if (c2 && suma != null && suma !== dk){ $(prefix + "Err").textContent = `Entre los dos comandantes deben sumar la identidad de color del mazo (${ciNombre(dk)}); juntos dan ${ciNombre(suma)}.`; return null; }
     }
-    const b3 = B3 ? readCmdB3(prefix) : null;
+    const b3 = B3 && !UNO() ? readCmdB3(prefix) : null;
     if (BR3 && prefix === "rgS" && b3 && !$(prefix + "Rules").checked){ $(prefix + "Err").textContent = "Confirma que tu mazo cumple las reglas de la liga."; return null; }
     const email = $(prefix + "Email") ? v("Email").toLowerCase() : "";
     const err = !first ? "Falta el nombre." : !last ? "Falta el apellido." :
       email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? "El correo no tiene un formato válido." :
-      B3 ? (b3 ? "" : null) :
+      UNO() ? "" : B3 ? (b3 ? "" : null) :
       !k ? "Elige el mazo desde el desplegable: debe ser un precon de la lista." :
       !c ? "Falta el comandante." : "";
     if (err === null) return null;   // readCmd ya mostró el error
@@ -2018,6 +2024,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     // Repetido: mismo nombre, o un nombre que ya está unido a esta persona (por ejemplo, un apodo que se unió a su nombre real)
     const dup = registrants().find(r => r.id !== selfId && (fullName(r).toLowerCase() === (first + " " + last).toLowerCase() || claveNombre(canon(fullName(r))) === claveNombre(canon(first + " " + last))));
     if (dup){ $(prefix + "Err").textContent = `${first} ${last} ya está inscrito.`; return null; }
+    if (UNO()) return email ? {first, last, email} : {first, last};
     const deck = B3 ? Object.assign(b3, {ts:Date.now()}) : {k, c, ts:Date.now()};
     return email ? {first, last, email, deck} : {first, last, deck};
   }
@@ -2042,14 +2049,14 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
         regFormHTML("rgS", mine || (M.perfil ? {first:M.perfil.nombre, last:M.perfil.apellido} : null))}</div>`;
     }
     const adminForm = ADMUI() ? `<div class="box"><h3>${editReg ? "Editar inscrito" : "Inscribir participante"}</h3>${regFormHTML("rgA", editReg ? list.find(r => r.id === editReg) : null)}</div>` : "";
-    box.innerHTML = `<div class="sec-head"><h2>Inscripciones</h2><span class="meta">${n} inscritos${n >= 3 ? ` · ${sz.length} ${sz.length === 1 ? "mesa" : "mesas"} (${sz.filter(x => x === 4).length} de 4${sz.includes(3) ? ", " + sz.filter(x => x === 3).length + " de 3" : ""})` : ""}</span></div>
+    box.innerHTML = `<div class="sec-head"><h2>Inscripciones</h2><span class="meta">${n} inscritos${UNO() ? (n >= 2 ? ` · ${Math.floor(n / 2)} ${Math.floor(n / 2) === 1 ? "mesa" : "mesas"} de 1 vs 1${n % 2 ? " + 1 bye" : ""}` : "") : n >= 3 ? ` · ${sz.length} ${sz.length === 1 ? "mesa" : "mesas"} (${sz.filter(x => x === 4).length} de 4${sz.includes(3) ? ", " + sz.filter(x => x === 3).length + " de 3" : ""})` : ""}</span></div>
       <div class="insc-grid">${adminForm}${self}
         <div class="box insc-list"><h3>Participantes</h3>${n ? `<ol class="reg-list">${list.map((r, i) => `<li><span class="n">${i + 1}</span><span class="nm-wrap"><span class="nm">${esc(fullName(r))}</span>${verTodo() || (M.uid && (r.id === "u:" + M.uid || links[M.uid] === r.id)) ? cmdLineDeck(r.deck, true) : (r.deck && (r.deck.k || r.deck.c) ? OCULTO : cmdLineDeck(r.deck, true))}${ADMUI() && (r.email || correoDe(fullName(r))) ? `<span class="cmd">${esc(r.email || correoDe(fullName(r)))}</span>` : ""}</span>${ADMUI() ? `<span class="reg-act">${r.src === "admin" ? `<button type="button" data-reg-edit="${esc(r.id)}">Editar</button>` : '<span class="tag">Por cuenta</span>'}<button type="button" data-reg-del="${esc(r.id)}">Quitar</button></span>` : ""}</li>`).join("")}</ol>` : '<p class="msg">Todavía no hay inscritos.</p>'}</div>
       </div>
 `;
   }
   function cmdLineDeck(d, long){
-    if (!d || !(d.k || d.c)) return `<span class="cmd none">${B3 ? "Sin comandante declarado" : "Sin mazo declarado"}</span>`;
+    if (!d || !(d.k || d.c)) return UNO() ? "" : `<span class="cmd none">${B3 ? "Sin comandante declarado" : "Sin mazo declarado"}</span>`;
     if (B3 || !d.k) return `<span class="cmd">${ciTag(ciFor(d.c, d.ci))}${esc(d.c || "")}</span>`;
     const deck = DECK[d.k];
     return `<span class="cmd">${ciTag(ciFor(d.c || (deck && deck.cmd)))}${esc(d.c || (deck && deck.cmd) || "")}${deck ? " · " + esc(long ? deckLabel(d.k) : deck.name) : ""}</span>`;
@@ -2105,7 +2112,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (!M.admin) return;
     const selfRegs = Object.entries(regs).filter(([, r]) => r && r.first);
     selfRegs.forEach(([uid, r]) => S.players.push(Object.assign({id:"u_" + uid, first:r.first, last:r.last, name:fullName(r), deck:r.deck}, r.email ? {email:r.email} : {})));
-    if (S.players.length < 3) return;
+    if (S.players.length < (UNO() ? 2 : 3)) return;
     S.phase = "juego"; S.cur = 0; S.rounds = []; S.fecha = S.fecha || fechaCalendarioHoy();
     S.orden = shuffleExcel(S.players.map(p => p.id));   // DesordenarAleatoriamente del Excel al generar la ronda 1
     S.rounds.push(buildRound(S, 0));
@@ -3818,6 +3825,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   // si sobran 2 → una de 4 pasa a dos de 3 (con 2 jugadores: una de 3); si sobran 3 → una de 3.
   // Devuelve la capacidad de cada mesa; se llenan en orden (con 5 jugadores: 3 y 2).
   function podSizes(n){
+    if (UNO()) return Array(Math.floor(n / 2)).fill(2).concat(n % 2 ? [1] : []);   // 1 vs 1; el impar queda con bye
     let n4 = Math.floor(n / 4), n3 = 0; const r = n % 4;
     if (r === 1){ if (n4 >= 2){ n4 -= 2; n3 = 3; } else { n4 = 0; n3 = 2; } }
     else if (r === 2){ if (n4 >= 1){ n4 -= 1; n3 = 2; } else n3 = 1; }
@@ -3866,7 +3874,21 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     ids.forEach(id => { const d = st === S ? deckOf(id) : P[id] && P[id].deck; cmd[id] = !B3 && d && d.k ? "mazo:" + d.k : cmdKey(d ? (d.c || (DECK[d.k] && DECK[d.k].cmd) || "") : ""); });
     let pods = isRandomRound(st.cfg, idx) ? randomExcel(ids, sizes, cmd, met) : swissExcel(st, idx, ids, sizes, cmd, met);
     pods = quitarMirrors(pods, cmd, met, st, idx);
-    return {tables: pods.filter(p => p.length).map(p => ({seats: p.slice(), result: null}))};
+    if (UNO()) pods = byeJusto(pods, st, idx);
+    // Bye (1 vs 1 con jugadores impares): gana la ronda sin jugar
+    return {tables: pods.filter(p => p.length).map(p => ({seats: p.slice(), result: p.length === 1 ? {w: p[0], a: [p[0]], k: {}, bye: true} : null}))};
+  }
+  // El bye le toca a quien no lo haya tenido, empezando por el último del standing
+  function byeJusto(M, st, idx){
+    const t = M.findIndex(m => m.length === 1); if (t < 0) return M;
+    const tuvo = new Set(); st.rounds.slice(0, idx).forEach(r => r.tables.forEach(x => { if (x.seats.length === 1) tuvo.add(x.seats[0]); }));
+    if (!tuvo.has(M[t][0])) return M;
+    let orden = []; try { orden = standings(st, idx).map(r => r.id).reverse(); } catch(e){}
+    const cand = orden.find(id => !tuvo.has(id) && M.some((m, i) => i !== t && m.includes(id)));
+    if (!cand) return M;
+    const t2 = M.findIndex(m => m.includes(cand)), j = M[t2].indexOf(cand);
+    M[t2][j] = M[t][0]; M[t][0] = cand;
+    return M;
   }
   // Última pasada: si quedó una mesa con dos jugadores del mismo mazo (precon) o comandante (B3), se cambia a uno de ellos
   // por alguien de otra mesa, eligiendo el cambio que no cree otro mirror y que mueva lo menos posible los puntos
@@ -4572,7 +4594,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       ADMUI() && i <= S.cur && S.rounds[i] && !document.body.classList.contains("display")
         ? `<button type="button" class="pip ${i < S.cur ? "done" : "now"}${i === vr && vr !== S.cur ? " viendo" : ""}" data-vround="${i}" title="${i === S.cur ? "Ronda actual" : "Ver y corregir la ronda " + (i + 1)}">${i + 1}</button>`
         : `<span class="pip ${i < S.cur ? "done" : i === S.cur ? "now" : ""}">${i + 1}</span>`).join("") +
-      `<span class="lbl" style="margin-left:6px">de ${c.rounds} · ${c.min} min · ${EV ? esc(LIGAS.evento.nombre) : (() => { const ev = currentEvent() || {id:"actual", fecha:S.fecha || lastSaturday(), mes:curMes()}; const list = realHist(S.archivedId).concat([ev]); const fn = fechaInfo(ev, list); return fn.extra ? "Fecha extra · No suma al mes" : "Fecha " + fn.n + " de " + fn.total + " · " + monthLabel(curMes()); })()}</span>`;
+      `<span class="lbl" style="margin-left:6px">de ${c.rounds} · ${c.min} min · ${EV ? esc(LIGAS.evento.nombre) + " · " + (UNO() ? "1 vs 1" : "mesas de 4") : (() => { const ev = currentEvent() || {id:"actual", fecha:S.fecha || lastSaturday(), mes:curMes()}; const list = realHist(S.archivedId).concat([ev]); const fn = fechaInfo(ev, list); return fn.extra ? "Fecha extra · No suma al mes" : "Fecha " + fn.n + " de " + fn.total + " · " + monthLabel(curMes()); })()}</span>`;
 
     const actual = S.rounds[S.cur], round = S.rounds[vr], pasada = vr !== S.cur, stand = standings(S);
     const tot = {}; stand.forEach(x => tot[x.id] = x.pts);
@@ -4695,7 +4717,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     let g = null; try { g = JSON.parse(localStorage.getItem(cntKey) || "null"); } catch(e){}
     if (!g || JSON.stringify(g.seats.slice().sort()) !== JSON.stringify(t.seats.slice().sort())){
       g = {seats: t.seats.slice(), life: {}, cmd: {}, cnt: {}, out: {}, orden: 0, inicio: Date.now(), ordenListo: false};
-      t.seats.forEach(p => { g.life[p] = CNT_VIDA; g.cnt[p] = {veneno: 0, exp: 0, energia: 0, impuesto: 0}; g.cmd[p] = {}; });
+      t.seats.forEach(p => { g.life[p] = UNO() ? 20 : CNT_VIDA; g.cnt[p] = {veneno: 0, exp: 0, energia: 0, impuesto: 0}; g.cmd[p] = {}; });
     }
     CNT = g; cntVista = null; cntModal = null; cntGuardar();
     let el = $("cnt");
@@ -4781,7 +4803,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       cuerpo = `<button type="button" class="z zm" data-cnt="v-" data-p="${pid}" aria-label="Restar vida a ${esc(pname(pid))}"><span>−</span></button>
         <div class="cnt-num">${CNT.life[pid]}</div><span class="cnt-delta" data-delta="${pid}"></span>
         <button type="button" class="z zp" data-cnt="v+" data-p="${pid}" aria-label="Sumar vida a ${esc(pname(pid))}"><span>+</span></button>
-        <button type="button" class="cnt-ic cmdb" data-cnt="vercmd" data-p="${pid}" aria-label="Daño de comandante recibido" title="Daño de comandante">⚔</button>
+        ${UNO() ? "" : `<button type="button" class="cnt-ic cmdb" data-cnt="vercmd" data-p="${pid}" aria-label="Daño de comandante recibido" title="Daño de comandante">⚔</button>`}
         <button type="button" class="cnt-ic cntb" data-cnt="contadores" data-p="${pid}" aria-label="Veneno, experiencia y más" title="Veneno, experiencia, energía">☠</button>`;
     }
     return `<div class="cnt-pnl${vivo ? "" : " fuera"}${enCmd ? " atk" : ""}${cntVista === pid ? " victima" : ""}" data-pnl="${pid}" data-modo="${cntModo(pid)}" style="${grid}" data-rot="${rot}">
@@ -4992,7 +5014,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     });
     el.addEventListener("pointermove", e => {
       const d = dedos.get(e.pointerId); if (!d || d.swipe) return;
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 55 && d.pnl){
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 55 && d.pnl && !UNO()){
         d.swipe = true; swipe = true; clearTimeout(d.t);
         const pid = d.pnl.dataset.pnl;
         if (CNT.ordenListo !== false && !CNT.out[pid] && !(CNT.pend && CNT.pend.pid === pid)){ cntVista = cntVista === pid ? null : pid; cntPintar(); }
@@ -6134,11 +6156,13 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     await borrar("vinculos", Object.keys(linkData));
     await borrar("inscripciones", Object.keys(regsTodas).filter(id => (regsTodas[id] || {}).ev !== EVENTO.id));
   }
-  const cfgEvento = (min, rounds) => Object.assign({}, DEFCFG, {min, rounds, win:1, kill:0, surv:0, cap:1, pairing:"suizo", joven:0, bruto:0});
+  const cfgEvento = (min, rounds, mesa) => Object.assign({}, DEFCFG, {min, rounds, win:1, kill:0, surv:0, cap:1, pairing:"suizo", joven:0, bruto:0, mesa});
   function abrirEvento(){
     const act = evActivo();
-    $("evEstado").innerHTML = act ? `Evento habilitado: <b>${esc(EVENTO.nombre)}</b> · ${EVENTO.rounds} rondas de ${EVENTO.min} min.` : "No hay un evento habilitado.";
+    $("evEstado").innerHTML = act ? `Evento habilitado: <b>${esc(EVENTO.nombre)}</b> · ${modoEv().nombre} (${modoEv().txt}) · ${EVENTO.rounds} rondas de ${EVENTO.min} min.` : "No hay un evento habilitado.";
     $("evNombre").value = act ? EVENTO.nombre : ""; $("evMin").value = act ? EVENTO.min : 60; $("evRondas").value = act ? EVENTO.rounds : 3;
+    $("evModo").value = act ? (EVENTO.modo || "commander") : "commander"; $("evModo").disabled = act;
+    $("evModoNota").textContent = act ? "El modo se elige al crear el evento. Para cambiarlo, deshabilítalo y crea uno nuevo." : "";
     $("evCrear").textContent = act ? "Guardar cambios" : "Crear y habilitar";
     $("evIr").hidden = !act || EV; $("evOff").hidden = !act; $("evErr").textContent = "";
     $("evBack").hidden = false; setTimeout(() => $("evNombre").focus(), 30);
@@ -6176,9 +6200,9 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
         if (EV && S){ const old = S.cfg.min; S.cfg.min = min; S.cfg.rounds = Math.max(S.cur + 1, rounds); if (!S.timer.running && S.timer.left === old * 60000) S.timer.left = min * 60000; commit(); }
         cerrarEvento();
       } else {
-        const id = "ev" + Date.now().toString(36), hoy = today();
-        const estado = {cfg:cfgEvento(min, rounds), players:[], rounds:[], cur:0, phase:"inscripcion", fecha:hoy, mes:hoy.slice(0, 7), evId:id, timer:{running:false, endAt:0, left:min * 60000}};
-        await escribirEvento({activo:true, nombre, min, rounds, id, creado:Date.now()}, estado);
+        const id = "ev" + Date.now().toString(36), hoy = today(), modo = MODOS_EV[$("evModo").value] ? $("evModo").value : "commander", mesa = MODOS_EV[modo].mesa;
+        const estado = {cfg:cfgEvento(min, rounds, mesa), players:[], rounds:[], cur:0, phase:"inscripcion", fecha:hoy, mes:hoy.slice(0, 7), evId:id, timer:{running:false, endAt:0, left:min * 60000}};
+        await escribirEvento({activo:true, nombre, min, rounds, modo, mesa, id, creado:Date.now()}, estado);
         cerrarEvento(); irEvento("evento");
       }
     } catch(err){ $("evErr").textContent = "No se pudo guardar el evento: " + ((err && err.message) || err); }
@@ -6212,14 +6236,14 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       // Precon y Bracket 3 siempre; el evento solo mientras está habilitado. También en el menú (☰)
       pintarLigas = () => {
         const L = LIGAS[LIGA];
-        opts = [["precon", "Precon", "Sábados"], ["b3", "Bracket 3", "Jueves"]].concat(evActivo() || EV ? [["evento", LIGAS.evento.corto, "Evento"]] : []);
+        opts = [["precon", "Precon", "Sábados"], ["b3", "Bracket 3", "Jueves"]].concat(evActivo() || EV ? [["evento", LIGAS.evento.corto, modoEv().nombre]] : []);
         sw.querySelectorAll(".ls-opt").forEach(b => b.remove());
         sw.insertAdjacentHTML("beforeend", opts.map(([k, n, d]) => `<button type="button" role="tab" class="ls-opt" data-liga="${k}" aria-selected="${k === LIGA}" title="${esc(k === "evento" ? LIGAS.evento.nombre : n)}"><b>${esc(n)}</b><small>${d}</small></button>`).join(""));
         sw.style.setProperty("--n", opts.length); sw.style.setProperty("--i", idx(LIGA));
-        $("ligaHint").innerHTML = EV ? `Estás en <b>${esc(L.nombre)}</b> · Evento especial: cada uno declara su comandante y solo cuentan las victorias${evActivo() ? "" : " · <b>no está habilitado</b>"}<span id="ligaDias"></span>`
+        $("ligaHint").innerHTML = EV ? `Estás en <b>${esc(L.nombre)}</b> · ${modoEv().nombre} (${modoEv().txt}) · solo cuentan las victorias${evActivo() ? "" : " · <b>no está habilitado</b>"}<span id="ligaDias"></span>`
           : `Estás en la <b>${L.nombre}</b> · ${B3 ? "Mazos propios, solo declaras tu comandante" : "Mazos preconstruidos de Commander"}<span id="ligaDias"></span>`;
         const page = location.pathname.split("/").pop() || "", tq = TEST ? "&test=1" : "";
-        $("ligaLinks").innerHTML = opts.map(([k]) => `<a class="dl ${k === LIGA ? "on" : ""}" href="${page || "./"}?liga=${k}${tq}">${esc(LIGAS[k].nombre)}<small>${k === "evento" ? "Evento especial · solo victorias" : LIGAS[k].dia + (k === "b3" ? " · Mazos propios, solo comandante" : " · Mazos preconstruidos")}</small></a>`).join("");
+        $("ligaLinks").innerHTML = opts.map(([k]) => `<a class="dl ${k === LIGA ? "on" : ""}" href="${page || "./"}?liga=${k}${tq}">${esc(LIGAS[k].nombre)}<small>${k === "evento" ? `${modoEv().nombre} · ${modoEv().txt} · solo victorias` : LIGAS[k].dia + (k === "b3" ? " · Mazos propios, solo comandante" : " · Mazos preconstruidos")}</small></a>`).join("");
         try { pintarDias(); } catch(e){}
       };
       pintarLigas();
