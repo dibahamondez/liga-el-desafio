@@ -4576,8 +4576,9 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       $("moveHint").textContent = moveSel ? `Moviendo a ${pname(moveSel)}: toca otro jugador para intercambiarlos o el título de una mesa para llevarlo ahí. Toca de nuevo su nombre para cancelar.` : "Para mover jugadores: arrástralos a otra mesa o sobre otro jugador para intercambiarlos. En el celular, tócalo y luego toca el destino. Las mesas con resultado se reabren primero.";
     } else { const mh = $("moveHint"); if (mh) mh.hidden = true; }
     const flipSt = flipAntes($("standBody"), "data-p");
-    // Premiación: en la última ronda el top 4 queda oculto en la pantalla pública y el organizador lo revela del 4.º al 1.º
-    const sus = suspenso(), publico = !ADMUI() || document.body.classList.contains("display");
+    // Premiación: en la última ronda el top 4 queda oculto en todas las pantallas (también en el panel del organizador,
+    // que suele verse o proyectarse en el local); solo se ve del 5.º hacia abajo y el organizador lo revela del 4.º al 1.º
+    const sus = suspenso(), publico = true;
     const ocultas = sus ? Math.max(0, Math.min(4, stand.length) - (S.revelados || 0)) : 0;
     $("standBody").innerHTML = stand.map((x, i) => (publico && i < ocultas)
       ? `<tr data-p="oculto${i}" class="oculto"><td class="l pos">${medalla(i)}</td><td class="l nm"><span class="incognita">¿Quién será?</span></td><td class="pts">?</td><td colspan="6" class="l"></td></tr>`
@@ -5014,7 +5015,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const lugar = i => ["1.er", "2.º", "3.er", "4.º"][i] + " lugar";
     box.innerHTML = S.sinSuspenso
       ? `<span><b>Premiación:</b> el standing completo se ve en la pantalla.</span><button type="button" class="btn ghost" data-prem="ocultar">Ocultar el top 4 para premiar</button>`
-      : `<span><b>Premiación:</b> ${n >= tope ? "top 4 revelado en la pantalla." : `en la pantalla el top ${tope} está oculto${n ? ` (revelados ${n} de ${tope})` : ""}. Tú sí lo ves aquí.`}</span>
+      : `<span><b>Premiación:</b> ${n >= tope ? "top 4 revelado en la pantalla." : `el top ${tope} está oculto en todas las pantallas, también aquí${n ? ` (revelados ${n} de ${tope})` : ""}. El botón te dice a quién le toca.`}</span>
         ${n < tope ? `<button type="button" class="btn primary" data-prem="revelar">🏆 Revelar ${lugar(sig - 1)}${stand[sig - 1] ? ": " + esc(stand[sig - 1].name) : ""}</button>` : ""}
         ${n ? `<button type="button" class="btn ghost" data-prem="atras">↶ Volver a ocultar uno</button>` : ""}
         <button type="button" class="btn ghost" data-prem="mostrar">Mostrar todo sin premiación</button>`;

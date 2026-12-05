@@ -4,7 +4,10 @@
 // El bot (el mismo bot.js de la consola) corre aparte, dentro de la app; si se cae, la app lo vuelve a abrir sola.
 const { app, BrowserWindow, BaseWindow, WebContentsView, ipcMain, dialog, shell, powerSaveBlocker, screen, safeStorage } = require("electron");
 const path = require("path"), fs = require("fs"), os = require("os"), http = require("http"), { fork } = require("child_process");
-const QR = require("qrcode");
+// El bot de WhatsApp quedó fuera de la app (dic 2026): solo panel de la liga, sorteos y pantalla de la TV.
+// El código se conserva por si se vuelve a activar (CON_BOT = true y las dependencias de package.json).
+const CON_BOT = false;
+const QR = CON_BOT ? require("qrcode") : null;
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
@@ -84,6 +87,7 @@ async function elegirCarpeta(forzar) {
 
 // ---------- El bot ----------
 function iniciarBot() {
+  if (!CON_BOT) return;
   clearTimeout(reinicio);
   if (bot) return;
   ultimo.estado = "conectando"; ultimo.code = null; ultimo.qr = null;
@@ -148,8 +152,8 @@ function acomodar() {
   const [w, h] = win.getContentSize();
   vBarra.setBounds({ x: 0, y: 0, width: w, height: ALTO_BARRA });
   const zona = { x: 0, y: ALTO_BARRA, width: w, height: Math.max(0, h - ALTO_BARRA) };
-  vLiga.setBounds(zona); vBot.setBounds(zona);
-  vLiga.setVisible(vistaAct === "liga"); vBot.setVisible(vistaAct === "bot");
+  vLiga.setBounds(zona); vLiga.setVisible(vistaAct === "liga" || !vBot);
+  if (vBot){ vBot.setBounds(zona); vBot.setVisible(vistaAct === "bot"); }
 }
 // Los links a otros sitios (la página pública, Scryfall, WhatsApp…) se abren en el navegador normal
 function linksAfuera(wc) {
@@ -161,10 +165,10 @@ function crearVentana() {
   win = new BaseWindow({ width: 1360, height: 880, minWidth: 1000, minHeight: 640, backgroundColor: "#0e0908", title: "El Desafío · Organizador", icon: path.join(__dirname, "ui", "logo.png"), autoHideMenuBar: true });
   vBarra = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true } });
   vLiga = new WebContentsView({ webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, "preload-liga.js") } });
-  vBot = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false } });
-  [vBarra, vLiga, vBot].forEach(v => { v.setBackgroundColor("#0e0908"); win.contentView.addChildView(v); });
+  if (CON_BOT) vBot = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false } });
+  [vBarra, vLiga, vBot].filter(Boolean).forEach(v => { v.setBackgroundColor("#0e0908"); win.contentView.addChildView(v); });
   vBarra.webContents.loadFile(path.join(__dirname, "ui", "barra.html"));
-  vBot.webContents.loadFile(path.join(__dirname, "ui", "index.html"));
+  if (vBot) vBot.webContents.loadFile(path.join(__dirname, "ui", "index.html"));
   vLiga.webContents.loadURL(URL_LIGA + "index.html");
   // si el organizador cambia de liga (Precon ↔ Bracket 3), la proyección la sigue
   vLiga.webContents.on("did-navigate", (e, url) => {
@@ -178,7 +182,7 @@ function crearVentana() {
     if (saliendo) return;
     e.preventDefault();
     const r = await dialog.showMessageBox(win, { type: "warning", buttons: ["Cerrar", "Cancelar"], defaultId: 1, cancelId: 1, noLink: true,
-      title: "Cerrar", message: "¿Cerrar la app del organizador?", detail: "Se cierran también el bot de WhatsApp y la pantalla de la TV. La liga sigue guardada." });
+      title: "Cerrar", message: "¿Cerrar la app del organizador?", detail: "Se cierra también la pantalla de la TV. La liga sigue guardada." });
     if (r.response !== 0) return;
     saliendo = true; if (tv && !tv.isDestroyed()) tv.destroy(); await detenerBot(); app.quit();
   });
@@ -256,9 +260,9 @@ ipcMain.handle("cuenta:borrar", e => { if (!soloPanel(e)) return false; try { fs
 ipcMain.handle("tv:completa", () => { if (!tv || tv.isDestroyed()) return false; if (pantallaExtra() && !tv.isFullScreen()) llevarASegunda(); else tv.setFullScreen(!tv.isFullScreen()); return tv.isFullScreen(); });
 // Si hay que vincular WhatsApp, se muestra la pestaña del bot para que se vea el código
 function verBot() { if (vistaAct !== "bot" && win) { vistaAct = "bot"; acomodar(); if (vivo(vBarra)) vBarra.webContents.send("vista", "bot"); } }
-ipcMain.handle("vista", (e, v) => { vistaAct = v === "bot" ? "bot" : "liga"; acomodar(); return vistaAct; });
+ipcMain.handle("vista", (e, v) => { vistaAct = v === "bot" && vBot ? "bot" : "liga"; acomodar(); return vistaAct; });
 ipcMain.handle("pantalla", () => abrirPantalla());
-ipcMain.handle("recargar", () => { if (vistaAct === "liga") vLiga.webContents.reload(); else vBot.webContents.reload(); if (tv && !tv.isDestroyed()) tv.webContents.reload(); });
+ipcMain.handle("recargar", () => { if (vistaAct === "liga" || !vBot) vLiga.webContents.reload(); else vBot.webContents.reload(); if (tv && !tv.isDestroyed()) tv.webContents.reload(); });
 ipcMain.handle("publica", () => shell.openExternal(PUBLICA));
 
 ipcMain.handle("bot", (e, cmd, a) => pedir(cmd, a));
@@ -295,8 +299,10 @@ app.whenReady().then(async () => {
   screen.on("display-removed", () => setTimeout(avisarPantalla, 300));   // que el PC y la pantalla no se duerman durante el evento
   URL_LIGA = await servidorLiga();
   crearVentana();
-  carpeta = await elegirCarpeta(false);
-  aVentana("carpeta", carpeta);
-  iniciarBot();
+  if (CON_BOT){
+    carpeta = await elegirCarpeta(false);
+    aVentana("carpeta", carpeta);
+    iniciarBot();
+  }
 });
 app.on("window-all-closed", () => { if (!saliendo && win && !win.isDestroyed()) return; saliendo = true; detenerBot().then(() => app.quit()); });

@@ -54,7 +54,6 @@ body.proy-on .marca{display:none}
   <img src="logo.png" alt="">
   <div class="marca"><small>Liga El Desafío</small><b>Organizador</b></div>
   <button class="tab on" type="button" data-v="liga">🏆 Liga</button>
-  <button class="tab" type="button" data-v="bot"><span class="dot" id="dot"></span>Bot de WhatsApp <span class="aviso">· vincular</span></button>
   <span class="sp"></span>
   <div class="proy" id="proy" hidden>
     <span class="lbl"><i></i>En el proyector</span>
@@ -99,10 +98,10 @@ bot.on("pantalla", pintarPantalla);
 const color = s => s === "listo" ? "ok" : ["desconectado", "fallo", "error"].includes(s) ? "err" : "warn";
 const titulo = s => ({listo: "Bot conectado", vincular: "Falta vincular WhatsApp", desconectado: "Bot desconectado", fallo: "No se pudo iniciar sesión", error: "Error en el bot", reiniciando: "Bot reiniciándose"}[s] || "Conectando el bot…");
 const tabBot = document.querySelector('[data-v="bot"]');
-bot.on("estado", d => { $("dot").className = "dot " + color(d.s); $("dot").title = titulo(d.s); if (d.s !== "vincular") tabBot.classList.remove("pide"); });
-bot.on("avisoBot", () => { if (!tabBot.classList.contains("on")) tabBot.classList.add("pide"); tabBot.title = "WhatsApp pide vincular el número del bot: entra aquí para ver el código"; });
-tabBot.addEventListener("click", () => tabBot.classList.remove("pide"));
-bot.inicio().then(i => { if (i && i.estado){ $("dot").className = "dot " + color(i.estado); $("dot").title = titulo(i.estado); } });
+if (tabBot) bot.on("estado", d => { $("dot").className = "dot " + color(d.s); $("dot").title = titulo(d.s); if (d.s !== "vincular") tabBot.classList.remove("pide"); });
+if (tabBot) bot.on("avisoBot", () => { if (!tabBot.classList.contains("on")) tabBot.classList.add("pide"); tabBot.title = "WhatsApp pide vincular el número del bot: entra aquí para ver el código"; });
+if (tabBot) tabBot.addEventListener("click", () => tabBot.classList.remove("pide"));
+if (tabBot) bot.inicio().then(i => { if (i && i.estado){ $("dot").className = "dot " + color(i.estado); $("dot").title = titulo(i.estado); } });
 </script>
 </body>
 </html>
