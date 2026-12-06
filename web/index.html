@@ -913,7 +913,7 @@ body.display #sorteo .winner-card.con-arte{min-height:360px}
 .liga-switch{--acc:var(--red-hi);position:relative;display:grid;grid-template-columns:repeat(var(--n,2),1fr);width:min(100%,420px);padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .liga-switch.drag{cursor:grabbing}
 body.liga-b3 .liga-switch{--acc:var(--gold)}
-/* Jugador más chill y premios dirigidos */
+/* Espíritu de Commander (el alma de la mesa) y premios dirigidos */
 .chill-aviso{margin:10px 0 0;padding:9px 14px;border-radius:12px;border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.10);font-size:14px;line-height:1.4}
 .chill-vote{margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.08)}
 .chill-vote h4{margin:0 0 4px;font-size:15px}
@@ -1222,7 +1222,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   <div class="banner adm live-only" id="sampleBanner" hidden>Jugadores de ejemplo. Carga los inscritos reales en el panel del organizador, al final de la página.</div>
 
   <aside class="tv-comp" id="tvComp" hidden aria-label="Inscripción en Companion"></aside>
-  <p class="chill-aviso live-only" id="chillAviso" hidden>🌿 <b>Hoy premiamos al jugador más chill.</b> Al terminar cada mesa, vota desde tu celular en “Tu partida” por quien más te gustó jugar. Al final de la fecha, quien junte más votos se lleva un premio.</p>
+  <p class="chill-aviso live-only" id="chillAviso" hidden>✨ <b>Premio Espíritu de Commander.</b> Al terminar cada mesa, vota desde tu celular en “Tu partida” por el alma de tu mesa: quien más te gustó jugar. Al final de la fecha, quien junte más votos se lleva un premio.</p>
   <section class="clock live-only" aria-label="Tiempo de ronda">
     <div class="clock-head">
       <div class="rounds" id="pips"></div>
@@ -5119,7 +5119,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       mesaFirma[k] = f;
     });
   }
-  /* ---------- Jugador más chill ---------- */
+  /* ---------- Espíritu de Commander: el alma de la mesa ---------- */
   // Cada jugador vota, al terminar su mesa, por quien más le gustó jugar. Un voto por ronda; se puede cambiar mientras dure la ronda.
   // Fila "chill/<uid>" = {fecha, v:{<ronda>: pid}}. Solo cuenta si el votante y el votado estuvieron en la misma mesa esa ronda.
   const misChill = () => { const c = M.uid && chill[M.uid]; return c && c.fecha === S.fecha ? (c.v || {}) : {}; };
@@ -5140,8 +5140,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   function chillVoteHTML(t, myPid){
     if (!t || !t.result || t.seats.length < 2 || M.mode !== "live") return "";
     const elegido = misChill()[S.cur];
-    const btns = t.seats.filter(p => p !== myPid).map(p => `<button type="button" class="btn ${elegido === p ? "on" : "ghost"}" data-chill="${p}" aria-pressed="${elegido === p}">${elegido === p ? "🌿 " : ""}${esc(pname(p))}</button>`).join("");
-    return `<div class="chill-vote"><h4>🌿 ¿Quién fue el jugador más chill de tu mesa?</h4><p class="msg" style="margin:0">Vota por quien más te gustó jugar. ${elegido ? "Ya votaste; puedes cambiarlo mientras dure la ronda." : "Es secreto: solo lo ve el organizador."}</p><div class="row">${btns}</div><span class="err" id="chillErr"></span></div>`;
+    const btns = t.seats.filter(p => p !== myPid).map(p => `<button type="button" class="btn ${elegido === p ? "on" : "ghost"}" data-chill="${p}" aria-pressed="${elegido === p}">${elegido === p ? "✨ " : ""}${esc(pname(p))}</button>`).join("");
+    return `<div class="chill-vote"><h4>✨ ¿Quién fue el alma de tu mesa?</h4><p class="msg" style="margin:0">Tu voto para el premio <b>Espíritu de Commander</b>: quien más te gustó jugar. ${elegido ? "Ya votaste; puedes cambiarlo mientras dure la ronda." : "Es secreto: solo lo ve el organizador."}</p><div class="row">${btns}</div><span class="err" id="chillErr"></span></div>`;
   }
   document.addEventListener("click", async e => {
     const b = e.target.closest("[data-chill]"); if (!b || !S || !M.uid) return;
@@ -5176,7 +5176,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const li = a => a.length ? `<ul>${a.join("")}</ul>` : '<p class="msg" style="margin:0">Nadie todavía.</p>';
     box.hidden = false;
     box.innerHTML = `<h3>🎁 Premios dirigidos <small class="msg">(solo tú lo ves)</small></h3>
-      <div class="dir-grupo"><b>🌿 Jugador más chill · ${votantes} ${votantes === 1 ? "voto" : "votos"}${chillL.length > 1 && chillL[0][1] === chillL[1][1] ? " · empate" : ""}</b>${li(chillL.map(([p, v]) => `<li>${v === chillL[0][1] ? "🏆 " : ""}${esc(pname(p))} — ${v} ${v === 1 ? "voto" : "votos"}</li>`))}</div>
+      <div class="dir-grupo"><b>✨ Espíritu de Commander · ${votantes} ${votantes === 1 ? "voto" : "votos"}${chillL.length > 1 && chillL[0][1] === chillL[1][1] ? " · empate" : ""}</b>${li(chillL.map(([p, v]) => `<li>${v === chillL[0][1] ? "🏆 " : ""}${esc(pname(p))} — ${v} ${v === 1 ? "voto" : "votos"}</li>`))}</div>
       <div class="dir-grupo"><b>🆕 Primera vez en El Desafío · ${nuevos.length}</b>${li(nuevos.map(p => `<li>${esc(pname(p.id))}</li>`))}</div>
       <div class="dir-grupo"><b>🥇 Primera mesa ganada de su historia · ${primeras.length}</b>${li(primeras.map(x => `<li>${esc(pname(x.p))} <small class="msg">(ronda ${x.ri + 1}, mesa ${x.ti + 1})</small></li>`))}</div>`;
   }
@@ -6197,7 +6197,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       db.doc(CAL_DOC).onSnapshot(s => { const d = s.exists ? s.data() : null; CAL = Object.assign({ligas:{}}, d || {}); calListo = true; autoCalendario(); if (ready){ render(); if (view === "stats") renderStats(); if (view === "salon") renderSalon(); } }, () => {});
       db.collection("vinculos").onSnapshot(q => { links = {}; linkData = {}; q.docs.forEach(d => { const v = d.data(); if (v && v.pid){ canonDeck(v.deck); links[d.id] = v.pid; linkData[d.id] = v; } }); if (ready){ render(); autoApply(); } }, () => {});
       db.collection("historial").onSnapshot(q => { hist = {}; q.docs.forEach(d => { const v = d.data(); if (v && (v.liga || "precon") === LIGA_DATOS) hist[d.id] = canonHist(Object.assign({id:d.id}, v)); }); if (view === "stats") renderStats(); }, () => {});
-      // Votos al jugador más chill (si la tabla aún no existe en Supabase, simplemente no hay votos)
+      // Votos al Espíritu de Commander (si la tabla aún no existe en Supabase, simplemente no hay votos)
       db.collection("chill").onSnapshot(q => { chill = {}; q.docs.forEach(d => { const v = d.data(); if (v) chill[d.id] = v; }); if (ready) render(); }, () => {});
       db.collection("inscripciones").onSnapshot(q => { regsTodas = {}; q.docs.forEach(d => { const v = d.data(); if (v){ canonDeck(v.deck); regsTodas[d.id] = v; } }); filtrarRegs(); if (ready) render(); }, () => {});
       if (c.admin) db.collection("contactos").onSnapshot(q => { contactos = {}; q.docs.forEach(d => { const v = d.data(); if (v) contactos[d.id] = v; }); if (ready){ render(); if (view === "stats") renderStats(); } }, () => {});

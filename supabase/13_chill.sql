@@ -1,5 +1,5 @@
 -- =====================================================================
--- 13 · Jugador más chill (voto al terminar cada mesa)
+-- 13 · Espíritu de Commander: el alma de la mesa (voto al terminar cada mesa)
 -- Ejecutar una vez en Supabase → SQL Editor → Run. No borra datos.
 -- Cada jugador con cuenta vota, al terminar su mesa, por quien más le gustó jugar.
 -- Una fila por jugador y liga: data = {fecha, v:{ronda: jugador votado}}.
