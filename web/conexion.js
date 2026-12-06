@@ -566,7 +566,8 @@ a.btn{color:inherit;text-decoration:none;display:inline-flex;align-items:center}
     sanciones:     {key:"id",      shape:"data", scoped:true},   // warnings y restas que pone el juez
     perfil_publico:{key:"user_id", shape:"data"},                 // apodo y foto de perfil (los ve todos)
     jueces:        {key:"user_id", shape:"fila"},                 // quiénes son jueces (para el marco en su foto)
-    vinculos:      {key:"user_id", shape:"cols", scoped:true}
+    vinculos:      {key:"user_id", shape:"cols", scoped:true},
+    chill:         {key:"user_id", shape:"data", scoped:true}      // voto al jugador más chill de cada mesa (lo ven el votante y los organizadores)
   };
   T.votos.scoped = true; T.inscripciones.scoped = true;
   let LIGA_ID = "precon";   // vínculos, votos e inscripciones son por liga (columna "liga")

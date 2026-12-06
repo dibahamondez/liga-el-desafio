@@ -5,7 +5,7 @@
   let st = load();
   const save = () => localStorage.setItem(K, JSON.stringify(st));
   window.__mock = {get st(){ return st; }, set(fn){ fn(st); save(); }, log:[]};
-  const keyOf = {liga:"id", historial:"id", vinculos:"user_id", votos:"user_id", inscripciones:"user_id", perfiles:"id", contactos:"id", sanciones:"id", perfil_publico:"user_id", jueces:"user_id"};
+  const keyOf = {liga:"id", historial:"id", vinculos:"user_id", votos:"user_id", inscripciones:"user_id", perfiles:"id", contactos:"id", sanciones:"id", perfil_publico:"user_id", jueces:"user_id", chill:"user_id"};
   function q(t){
     let filters = [], op = "select", payload = null, single = false;
     const b = {

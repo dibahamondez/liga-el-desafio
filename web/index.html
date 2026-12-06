@@ -913,6 +913,19 @@ body.display #sorteo .winner-card.con-arte{min-height:360px}
 .liga-switch{--acc:var(--red-hi);position:relative;display:grid;grid-template-columns:repeat(var(--n,2),1fr);width:min(100%,420px);padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .liga-switch.drag{cursor:grabbing}
 body.liga-b3 .liga-switch{--acc:var(--gold)}
+/* Jugador más chill y premios dirigidos */
+.chill-aviso{margin:10px 0 0;padding:9px 14px;border-radius:12px;border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.10);font-size:14px;line-height:1.4}
+.chill-vote{margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.08)}
+.chill-vote h4{margin:0 0 4px;font-size:15px}
+.chill-vote .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chill-vote .btn.on{background:#22c55e;border-color:#22c55e;color:#06210f}
+.box.dirigidos{margin-top:12px}
+.box.dirigidos h3{margin:0 0 8px}
+.dir-grupo{margin:8px 0 0}
+.dir-grupo b{display:block;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.dir-grupo ul{margin:0;padding-left:18px}
+.dir-grupo li{margin:2px 0}
+body.display .box.dirigidos{display:none!important}
 /* Evento especial: tercer color (violeta) */
 body.liga-ev{--ev:#8b5cf6}
 body.liga-ev .liga-switch{--acc:#8b5cf6}
@@ -1209,6 +1222,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   <div class="banner adm live-only" id="sampleBanner" hidden>Jugadores de ejemplo. Carga los inscritos reales en el panel del organizador, al final de la página.</div>
 
   <aside class="tv-comp" id="tvComp" hidden aria-label="Inscripción en Companion"></aside>
+  <p class="chill-aviso live-only" id="chillAviso" hidden>🌿 <b>Hoy premiamos al jugador más chill.</b> Al terminar cada mesa, vota desde tu celular en “Tu partida” por quien más te gustó jugar. Al final de la fecha, quien junte más votos se lleva un premio.</p>
   <section class="clock live-only" aria-label="Tiempo de ronda">
     <div class="clock-head">
       <div class="rounds" id="pips"></div>
@@ -1273,6 +1287,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
         <div class="legend" id="legend"></div>
       </div>
       <div class="premiacion" id="premiacion" hidden></div>
+      <div class="box dirigidos" id="dirigidos" hidden></div>
       <div class="box ficha" id="ficha" hidden></div>
     </section>
   </div>
@@ -1566,7 +1581,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   let S = null, links = {}, linkData = {}, votes = {}, regs = {}, names = {}, focus = null, editDeck = null, editReg = null;
   // Evento 1 vs 1 (Draft, Prerelease): mesas de 2, bye si son impares, sin comandante
   const UNO = () => EV && (S && S.cfg && S.cfg.mesa ? S.cfg.mesa === 2 : modoEv().mesa === 2);
-  let regsTodas = {}, pintarLigas = () => {};
+  let regsTodas = {}, pintarLigas = () => {}, chill = {};
   // En el evento solo valen las inscripciones hechas para el evento habilitado ahora (las de eventos anteriores se ignoran)
   const filtrarRegs = () => { regs = {}; Object.entries(regsTodas).forEach(([id, v]) => { if (!EV || (EVENTO && v.ev === EVENTO.id)) regs[id] = v; }); };
   const alerts = {}, applying = {}, drafts = {}, openEd = {};
@@ -4650,6 +4665,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     flipDespues($("standBody"), "data-p", flipSt); mesasDestello();
     revelarAnim(stand, ocultas, publico);
     pintarPremiacion(stand, sus, ocultas);
+    try { renderDirigidos(); } catch(e){ console.error(e); }
+    const ca = $("chillAviso"); if (ca) ca.hidden = !(S && S.players.length && !isClosed() && !UNO());
     const closed = S.rounds.filter(r => r.tables.every(t => t.result)).length;
     $("standMeta").textContent = `${closed} de ${c.rounds} rondas cerradas`;
     $("legend").textContent = `Desempate: puntos, kills y Buch (Buchholz: suma de los puntos de los rivales enfrentados). V: victorias · K: kills · S: rondas sobrevividas sin ganar · ${PAIRINGS[c.pairing || "suizo"]}. Toca un jugador para ver su historial.${ADMUI() ? " Organizador: toca un jugador para corregir sus puntos ronda por ronda." : ""}`;
@@ -5102,6 +5119,68 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       mesaFirma[k] = f;
     });
   }
+  /* ---------- Jugador más chill ---------- */
+  // Cada jugador vota, al terminar su mesa, por quien más le gustó jugar. Un voto por ronda; se puede cambiar mientras dure la ronda.
+  // Fila "chill/<uid>" = {fecha, v:{<ronda>: pid}}. Solo cuenta si el votante y el votado estuvieron en la misma mesa esa ronda.
+  const misChill = () => { const c = M.uid && chill[M.uid]; return c && c.fecha === S.fecha ? (c.v || {}) : {}; };
+  function chillTally(){
+    const n = {}, votantes = new Set();
+    if (!S) return {n, votantes:0};
+    Object.entries(chill).forEach(([uid, c]) => {
+      if (!c || c.fecha !== S.fecha) return;
+      const yo = links[uid]; if (!yo) return;
+      Object.entries(c.v || {}).forEach(([r, pid]) => {
+        const R = S.rounds[+r]; if (!R || pid === yo) return;
+        if (!R.tables.some(t => t.seats.includes(yo) && t.seats.includes(pid))) return;
+        n[pid] = (n[pid] || 0) + 1; votantes.add(uid + ":" + r);
+      });
+    });
+    return {n, votantes:votantes.size};
+  }
+  function chillVoteHTML(t, myPid){
+    if (!t || !t.result || t.seats.length < 2 || M.mode !== "live") return "";
+    const elegido = misChill()[S.cur];
+    const btns = t.seats.filter(p => p !== myPid).map(p => `<button type="button" class="btn ${elegido === p ? "on" : "ghost"}" data-chill="${p}" aria-pressed="${elegido === p}">${elegido === p ? "🌿 " : ""}${esc(pname(p))}</button>`).join("");
+    return `<div class="chill-vote"><h4>🌿 ¿Quién fue el jugador más chill de tu mesa?</h4><p class="msg" style="margin:0">Vota por quien más te gustó jugar. ${elegido ? "Ya votaste; puedes cambiarlo mientras dure la ronda." : "Es secreto: solo lo ve el organizador."}</p><div class="row">${btns}</div><span class="err" id="chillErr"></span></div>`;
+  }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-chill]"); if (!b || !S || !M.uid) return;
+    const v = Object.assign({}, misChill(), {[S.cur]: b.dataset.chill});
+    try { await M.db.doc("chill/" + M.uid).set({fecha: S.fecha, v}); chill[M.uid] = {fecha: S.fecha, v}; render(); }
+    catch(err){ const x = $("chillErr"); if (x) x.textContent = "No se pudo guardar tu voto. Intenta de nuevo."; }
+  });
+
+  /* ---------- Premios dirigidos (solo organizador) ---------- */
+  // Primera vez en El Desafío (no aparece en ninguna fecha anterior, de ninguna liga) y primera mesa ganada de su historia.
+  function previosHist(){
+    const vino = new Set(), gano = new Set();
+    Object.values(hist).forEach(e => {
+      if (!e || !Array.isArray(e.jugadores) || e.ejemplo) return;
+      if (S && (e.id === S.archivedId || (S.fecha && e.fecha >= S.fecha && e.liga === LIGA_DATOS))) return;   // la fecha de hoy no cuenta como "antes"
+      e.jugadores.forEach(j => { const k = claveNombre(canon(j.nombre || "")); if (!k) return; vino.add(k); if ((j.w || 0) > 0) gano.add(k); });
+    });
+    return {vino, gano};
+  }
+  function renderDirigidos(){
+    const box = $("dirigidos"); if (!box) return;
+    if (!S || !ADMUI() || TV_APP || !S.players.length){ box.hidden = true; return; }
+    const {vino, gano} = previosHist(), k = id => claveNombre(canon(pname(id)));
+    const nuevos = S.players.filter(p => !isDrop(p.id) && !vino.has(k(p.id)));
+    const primeras = [];
+    S.rounds.forEach((r, ri) => r.tables.forEach((t, ti) => {
+      if (!t.result || t.result.bye) return;
+      t.seats.filter(p => isWin(t.result, p)).forEach(p => { if (!gano.has(k(p)) && !primeras.some(x => x.p === p)) primeras.push({p, ri, ti}); });
+    }));
+    const {n, votantes} = chillTally();
+    const chillL = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const li = a => a.length ? `<ul>${a.join("")}</ul>` : '<p class="msg" style="margin:0">Nadie todavía.</p>';
+    box.hidden = false;
+    box.innerHTML = `<h3>🎁 Premios dirigidos <small class="msg">(solo tú lo ves)</small></h3>
+      <div class="dir-grupo"><b>🌿 Jugador más chill · ${votantes} ${votantes === 1 ? "voto" : "votos"}${chillL.length > 1 && chillL[0][1] === chillL[1][1] ? " · empate" : ""}</b>${li(chillL.map(([p, v]) => `<li>${v === chillL[0][1] ? "🏆 " : ""}${esc(pname(p))} — ${v} ${v === 1 ? "voto" : "votos"}</li>`))}</div>
+      <div class="dir-grupo"><b>🆕 Primera vez en El Desafío · ${nuevos.length}</b>${li(nuevos.map(p => `<li>${esc(pname(p.id))}</li>`))}</div>
+      <div class="dir-grupo"><b>🥇 Primera mesa ganada de su historia · ${primeras.length}</b>${li(primeras.map(x => `<li>${esc(pname(x.p))} <small class="msg">(ronda ${x.ri + 1}, mesa ${x.ti + 1})</small></li>`))}</div>`;
+  }
+
   function renderMine(stand, tableOf, myPid){
     const box = $("mine");
     if (APP_ORG || TV_APP){ box.hidden = true; return; }   // en la app del organizador no hay "Tu partida" ni "¿juegas?"
@@ -5148,7 +5227,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       const guardado = (() => { try { return !!localStorage.getItem(`__mesa:${LIGA}:${S.fecha || ""}:${S.cur}:${ti}`); } catch(e){ return false; } })();
       const btnC = !t.result ? `<button type="button" class="btn primary btn-contador" data-contador="${ti}">${guardado ? "▶ Volver a la partida" : "▶ Iniciar mesa"}</button><p class="msg" style="margin:0 0 8px">Cuando estén todos listos, deja este celular al centro: cada uno ve sus vidas, daño de comandante y contadores, y el reporte se va llenando solo.</p>` : "";
       mesa = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="big-table">Mesa ${ti + 1}</span><span class="msg">Ronda ${S.cur + 1}</span></div>
-        <ul class="vote-list">${list}</ul>${btnC}${ed}${status}<span class="err" id="voteErr"></span>`;
+        <ul class="vote-list">${list}</ul>${btnC}${ed}${status}${chillVoteHTML(t, myPid)}<span class="err" id="voteErr"></span>`;
     }
     const myDeck = deckOf(myPid);
     const deckBox = `<details class="box deck-box" ${myDeck ? "" : "open"}><summary><h3>Tu mazo</h3>${myDeck ? cmdLine(myPid, true) : '<span class="msg warn">Declara tu mazo y comandante antes de jugar.</span>'}</summary>${deckFormHTML("me", myDeck)}</details>`;
@@ -5767,6 +5846,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (M.mode !== "live") return;
     await Promise.all(Object.keys(linkData).map(u => M.db.doc("vinculos/" + u).delete().catch(() => {})).concat(
       Object.keys(votes).map(u => M.db.doc("votos/" + u).delete().catch(() => {})),
+      Object.keys(chill).map(u => M.db.doc("chill/" + u).delete().catch(() => {})),
       Object.keys(regs).map(u => M.db.doc("inscripciones/" + u).delete().catch(() => {}))));
   }
   function resetLocalUI(){
@@ -6117,6 +6197,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       db.doc(CAL_DOC).onSnapshot(s => { const d = s.exists ? s.data() : null; CAL = Object.assign({ligas:{}}, d || {}); calListo = true; autoCalendario(); if (ready){ render(); if (view === "stats") renderStats(); if (view === "salon") renderSalon(); } }, () => {});
       db.collection("vinculos").onSnapshot(q => { links = {}; linkData = {}; q.docs.forEach(d => { const v = d.data(); if (v && v.pid){ canonDeck(v.deck); links[d.id] = v.pid; linkData[d.id] = v; } }); if (ready){ render(); autoApply(); } }, () => {});
       db.collection("historial").onSnapshot(q => { hist = {}; q.docs.forEach(d => { const v = d.data(); if (v && (v.liga || "precon") === LIGA_DATOS) hist[d.id] = canonHist(Object.assign({id:d.id}, v)); }); if (view === "stats") renderStats(); }, () => {});
+      // Votos al jugador más chill (si la tabla aún no existe en Supabase, simplemente no hay votos)
+      db.collection("chill").onSnapshot(q => { chill = {}; q.docs.forEach(d => { const v = d.data(); if (v) chill[d.id] = v; }); if (ready) render(); }, () => {});
       db.collection("inscripciones").onSnapshot(q => { regsTodas = {}; q.docs.forEach(d => { const v = d.data(); if (v){ canonDeck(v.deck); regsTodas[d.id] = v; } }); filtrarRegs(); if (ready) render(); }, () => {});
       if (c.admin) db.collection("contactos").onSnapshot(q => { contactos = {}; q.docs.forEach(d => { const v = d.data(); if (v) contactos[d.id] = v; }); if (ready){ render(); if (view === "stats") renderStats(); } }, () => {});
       db.collection("votos").onSnapshot(q => { votes = {}; q.docs.forEach(d => { const v = d.data(); if (v) votes[d.id] = v; }); if (ready){ render(); autoApply(); } }, () => {});
