@@ -913,6 +913,20 @@ body.display #sorteo .winner-card.con-arte{min-height:360px}
 .liga-switch{--acc:var(--red-hi);position:relative;display:grid;grid-template-columns:repeat(var(--n,2),1fr);width:min(100%,420px);padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .liga-switch.drag{cursor:grabbing}
 body.liga-b3 .liga-switch{--acc:var(--gold)}
+/* Rondas de una fecha guardada */
+.rd-box{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.rd-box h4{margin:0 0 8px}
+.rd-ronda{margin:8px 0}
+.rd-rt{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:4px}
+.rd-mesa{margin:4px 0;line-height:1.5}
+.rd-mesa.ed{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.rd-mt{font-weight:700;margin-right:6px}
+.rd-w{font-weight:700}
+.rd-seat{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.rd-seat select{min-width:160px;max-width:100%}
+.rd-chk{display:inline-flex;gap:5px;align-items:center;font-size:14px}
+.rd-chk input[type=number]{width:56px}
+.rd-mesa .btn.sm{align-self:flex-start;padding:4px 10px;font-size:13px}
 /* Espíritu de Commander (el alma de la mesa) y premios dirigidos */
 .chill-aviso{margin:10px 0 0;padding:9px 14px;border-radius:12px;border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.10);font-size:14px;line-height:1.4}
 .chill-vote{margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.08)}
@@ -2317,7 +2331,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (parseISO(f).getDay() !== DOW && !archWarned){ archWarned = true; $("archErr").textContent = `Esa fecha no es ${DIA_NOMBRE}. Si es correcta, presiona de nuevo para guardar.`; return; }
     archWarned = false;
     const id = S.archivedId || "f" + f.replace(/-/g, "") + "_" + Math.random().toString(36).slice(2, 6);
-    const doc = Object.assign({}, ev, {id, fecha:f, enCurso:false, guardado:Date.now()});
+    const doc = Object.assign({}, ev, {id, fecha:f, enCurso:false, guardado:Date.now(), detalle:detalleDe(S)});
     if (M.mode === "live"){
       try { await M.db.doc("historial/" + id).set(JSON.parse(JSON.stringify(doc))); }
       catch(e){ $("archErr").textContent = "No se pudo guardar en el histórico."; return; }
@@ -2607,7 +2621,80 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       <div class="stand-scroll"><table class="fd-tbl"><thead><tr><th class="pos-h">#</th><th class="l">Jugador</th><th class="l">${B3 ? "Comandante" : "Mazo"}</th><th class="ayuda" title="Puntos" tabindex="0">Pts</th><th class="ayuda" title="Victorias" tabindex="0">V</th><th class="ayuda" title="Kills" tabindex="0">K</th><th class="ayuda" title="Sobrevivencias: partidas en que llegó vivo al final sin ganar" tabindex="0">S</th><th class="ayuda" title="Partidas jugadas" tabindex="0">PJ</th><th class="ayuda" title="Puntos negativos (ya descontados de los Pts)" tabindex="0">Neg</th><th class="buch ayuda" title="Buchholz: suma de los puntos de los rivales enfrentados" tabindex="0">Buch</th></tr></thead>
       <tbody>${js.map((j, i) => { const cl = fold(j.nombre).trim(), abierta = fdEdit && fdEdit.id === e.id && fdEdit.clave === cl;
         return `<tr class="fd-jrow${abierta ? " sel" : ""}" data-fd-j="${esc(cl)}" data-fd-ev="${esc(e.id)}" title="Corregir los puntos de ${esc(j.nombre)} en esta fecha"><td class="pos">${i + 1}</td><td class="l"><b>${nombreGanador(j.nombre)}</b>${j.tarde ? ' <span class="tag">Llegó tarde</span>' : ""}</td><td class="l fd-mazo">${mazo(j)}</td><td class="pts">${j.pts}</td><td>${j.w}</td><td>${j.kills}</td><td>${j.s || 0}</td><td>${j.pj}</td><td>${j.neg ? '<span class="pen">−' + j.neg + "</span>" : "0"}</td><td class="buch">${j.buch != null ? j.buch : "–"}</td></tr>${abierta ? fdEditHTML(e, j) : ""}`; }).join("")}</tbody></table></div>
-      <p class="note" style="margin:8px 0 0">${e.enCurso || e.id === "actual" || e.id === (S && (currentEvent() || {}).id) ? "Esta fecha está en curso: los resultados se corrigen en su mesa, en “Liga en vivo”." : "Toca un jugador para corregir sus números en esta fecha."}</p>${sorteo}${ed}</div>`;
+      <p class="note" style="margin:8px 0 0">${e.enCurso || e.id === "actual" || e.id === (S && (currentEvent() || {}).id) ? "Esta fecha está en curso: los resultados se corrigen en su mesa, en “Liga en vivo”." : "Toca un jugador para corregir sus números en esta fecha."}</p>${sorteo}${ed}${rondasFechaHTML(e)}</div>`;
+  }
+  /* ---------- Rondas de una fecha guardada (organizador): ver y corregir mesa por mesa ---------- */
+  // Desde dic 2026 cada fecha se guarda con su detalle (jugadores, rondas, mesas y resultados). Al corregir una ronda
+  // se recalculan el standing de esa fecha, los puntos, kills y rivales, y se guarda en el histórico.
+  const detalleDe = st => JSON.parse(JSON.stringify({cfg:st.cfg, players:(st.players || []).map(p => ({id:p.id, name:p.name})),
+    rounds:st.rounds || [], orden:st.orden || [], warnings:st.warnings || {}, juez:st.juez || {}, ajustes:st.ajustes || {}}));
+  let rdEdit = null, rdMsg = null;   // rdEdit = {id, det} mientras se corrige
+  function rondasFechaHTML(e){
+    const enVivo = e.enCurso || e.id === "actual" || e.id === (S && (currentEvent() || {}).id);
+    const msg = rdMsg && rdMsg.id === e.id ? `<span class="${rdMsg.ok ? "ok-t" : "err"}">${esc(rdMsg.t)}</span>` : "";
+    if (!e.detalle) return `<div class="rd-box"><h4>Rondas</h4><p class="note" style="margin:0">Esta fecha se guardó antes de que se registraran las rondas: solo queda el resumen de arriba. Las fechas que se cierren desde ahora guardan cada ronda y mesa.</p></div>`;
+    const ed = rdEdit && rdEdit.id === e.id, det = ed ? rdEdit.det : e.detalle;
+    const nom = id => { const p = det.players.find(p => p.id === id); return p ? p.name : "?"; };
+    const opts = sel => det.players.map(p => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+    const rondas = det.rounds.map((r, ri) => `<div class="rd-ronda"><b class="rd-rt">Ronda ${ri + 1}</b>${r.tables.map((t, ti) => {
+      const res = t.result;
+      if (!ed){
+        const txt = t.seats.map(p => { if (!res) return esc(nom(p)); const k = kills(res, p);
+          return `<span class="${isWin(res, p) ? "rd-w" : ""}">${esc(nom(p))}${isWin(res, p) ? " 🏆" : alive(res, p) ? " · vivo" : ""}${k ? ` · ${k} kill${k > 1 ? "s" : ""}` : ""}</span>`; }).join(", ");
+        return `<p class="rd-mesa"><span class="rd-mt">Mesa ${ti + 1}${res && res.bye ? " · bye" : ""}</span> ${txt}${res ? "" : ' <span class="err">sin resultado</span>'}</p>`;
+      }
+      const filas = t.seats.map((p, si) => `<div class="rd-seat">
+          <select data-rd="seat" data-r="${ri}" data-t="${ti}" data-s="${si}" aria-label="Jugador del asiento ${si + 1}">${opts(p)}</select>
+          <label class="rd-chk"><input type="radio" name="rdw_${ri}_${ti}" data-rd="win" data-r="${ri}" data-t="${ti}" data-p="${esc(p)}" ${res && res.w === p ? "checked" : ""}> Ganó</label>
+          <label class="rd-chk"><input type="checkbox" data-rd="vivo" data-r="${ri}" data-t="${ti}" data-p="${esc(p)}" ${res && alive(res, p) ? "checked" : ""} ${res && res.w === p ? "disabled" : ""}> Vivo</label>
+          <label class="rd-chk">Kills <input type="number" min="0" max="9" inputmode="numeric" data-rd="k" data-r="${ri}" data-t="${ti}" data-p="${esc(p)}" value="${res ? (res.k && res.k[p]) || 0 : 0}"></label>
+        </div>`).join("");
+      return `<div class="rd-mesa ed"><span class="rd-mt">Mesa ${ti + 1}</span>${filas}<button type="button" class="btn ghost sm" data-rd-clear data-r="${ri}" data-t="${ti}" ${res ? "" : "disabled"}>Quitar resultado</button></div>`;
+    }).join("")}</div>`).join("");
+    const acts = enVivo ? '<p class="note" style="margin:6px 0 0">Esta fecha está en curso: corrige sus rondas en “Liga en vivo”.</p>'
+      : ed ? `<div class="fd-acts"><button class="btn primary" type="button" data-rd-save="${esc(e.id)}">Guardar y recalcular</button><button class="btn ghost" type="button" data-rd-cancel>Cancelar</button>${msg}</div>`
+      : `<div class="fd-acts"><button class="btn ghost" type="button" data-rd-edit="${esc(e.id)}">✏️ Corregir rondas</button>${msg}</div>`;
+    return `<div class="rd-box"><h4>Rondas y mesas</h4>${ed ? '<p class="note" style="margin:0 0 6px">Cambia quién se sentó en cada mesa, quién ganó, quién quedó vivo y las kills. Al guardar se recalculan los puntos y el standing de esta fecha.</p>' : ""}${rondas}${acts}</div>`;
+  }
+  function rdCambio(el){
+    if (!rdEdit) return;
+    const r = +el.dataset.r, t = +el.dataset.t, mesa = rdEdit.det.rounds[r].tables[t], p = el.dataset.p;
+    const res = () => (mesa.result = mesa.result || {w:null, a:[], k:{}});
+    if (el.dataset.rd === "seat"){
+      const viejo = mesa.seats[+el.dataset.s], nuevo = el.value; mesa.seats[+el.dataset.s] = nuevo;
+      const x = mesa.result;
+      if (x){ if (x.w === viejo) x.w = nuevo; x.a = (x.a || []).map(i => i === viejo ? nuevo : i); if (x.k && x.k[viejo] != null){ x.k[nuevo] = x.k[viejo]; delete x.k[viejo]; } }
+    } else if (el.dataset.rd === "win"){ const x = res(); x.w = p; if (!x.a.includes(p)) x.a.push(p); }
+    else if (el.dataset.rd === "vivo"){ const x = res(); x.a = x.a.filter(i => i !== p); if (el.checked) x.a.push(p); }
+    else if (el.dataset.rd === "k"){ const x = res(); x.k = x.k || {}; const v = Math.max(0, Math.min(9, parseInt(el.value, 10) || 0)); if (v) x.k[p] = v; else delete x.k[p]; }
+    rdMsg = null; renderStats();
+  }
+  async function rdGuardar(id){
+    const doc0 = hist[id]; if (!M.admin || !rdEdit || !doc0) return;
+    const det = rdEdit.det;
+    for (const [ri, r] of det.rounds.entries()){
+      const vistos = new Set();
+      for (const [ti, t] of r.tables.entries()){
+        for (const p of t.seats){ if (vistos.has(p)){ rdMsg = {id, t:`Ronda ${ri + 1}: ${det.players.find(x => x.id === p).name} está en dos mesas.`}; renderStats(); return; } vistos.add(p); }
+        if (t.result && t.seats.length > 1 && !t.seats.includes(t.result.w)){ rdMsg = {id, t:`Ronda ${ri + 1}, mesa ${ti + 1}: marca quién ganó o quita el resultado.`}; renderStats(); return; }
+        if (t.result){ t.result.a = (t.result.a || []).filter(p => t.seats.includes(p)); Object.keys(t.result.k || {}).forEach(p => { if (!t.seats.includes(p)) delete t.result.k[p]; }); }
+      }
+    }
+    const st = JSON.parse(JSON.stringify(det)); st.cfg = Object.assign({}, DEFCFG, st.cfg || {});
+    const stand = standings(st), nm = id2 => (st.players.find(p => p.id === id2) || {}).name || "?";
+    const vs = {};
+    st.rounds.forEach(r => r.tables.forEach(t => { if (!t.result) return; t.seats.forEach(a => { const m = vs[nm(a)] = vs[nm(a)] || {};
+      t.seats.forEach(b => { if (a === b) return; const v = m[nm(b)] = m[nm(b)] || [0, 0, 0]; v[0]++; if (isWin(t.result, b)) v[1]++; if (isWin(t.result, a)) v[2]++; }); }); }));
+    const doc = JSON.parse(JSON.stringify(doc0)); delete doc.id;
+    const prev = n => (doc0.jugadores || []).find(j => claveNombre(j.nombre) === claveNombre(n)) || {};
+    doc.jugadores = stand.map(x => { const j = Object.assign({}, prev(x.name), {nombre:canon(x.name), pts:x.pts, w:x.w, kills:x.k, s:x.s, pj:x.pj, buch:x.buch, neg:x.neg || undefined});
+      if (vs[j.nombre]) j.vs = vs[j.nombre]; else delete j.vs; return j; });
+    doc.detalle = det;
+    doc.editado = (doc.editado || []).concat([{at:Date.now(), por:M.email || "organizador", nombre:"Rondas", motivo:"Corrección de rondas y mesas"}]);
+    if (M.mode === "live"){
+      try { await M.db.doc("historial/" + id).set(JSON.parse(JSON.stringify(doc))); } catch(e){ rdMsg = {id, t:"No se pudo guardar. Intenta de nuevo."}; renderStats(); return; }
+    } else { try { localStorage.setItem(HKEY, JSON.stringify(Object.assign({}, hist, {[id]: doc}))); } catch(e){} }
+    hist[id] = Object.assign({id}, doc); rdEdit = null; rdMsg = {id, t:"Guardado ✓ · standing recalculado", ok:true}; renderStats();
   }
   function adminResumenHTML(evsAll, mes){
     const list = (mes === "all" ? evsAll : evsAll.filter(e => mesDe(e) === mes)).slice().sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -3768,8 +3855,14 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   window.addEventListener("resize", () => { if (view === "sorteo" && !spinning) renderSorteo(); });
   document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) setView(b.dataset.view); });
   $("stats").addEventListener("change", e => { if (e.target.id === "esFecha"){ editFecha = e.target.value; editDeckMsg = null; e.target.blur(); renderStats(); return; } if (e.target.id === "topPubSel" && M.admin){ CAL.topPublico = +e.target.value; saveCal(); return; } if (e.target.id === "monthSel"){ statMonth = e.target.value; statMonthUser = true; e.target.blur(); renderStats(); } });
+  $("stats").addEventListener("change", e => { if (ADMUI() && e.target.closest("[data-rd]")) rdCambio(e.target); });
   $("stats").addEventListener("click", e => {
     if (ADMUI()){
+      const rde = e.target.closest("[data-rd-edit]"); if (rde && hist[rde.dataset.rdEdit]){ rdEdit = {id:rde.dataset.rdEdit, det:JSON.parse(JSON.stringify(hist[rde.dataset.rdEdit].detalle))}; rdMsg = null; renderStats(); return; }
+      if (e.target.closest("[data-rd-cancel]")){ rdEdit = null; rdMsg = null; renderStats(); return; }
+      const rds = e.target.closest("[data-rd-save]"); if (rds){ rdGuardar(rds.dataset.rdSave); return; }
+      const rdc = e.target.closest("[data-rd-clear]"); if (rdc && rdEdit){ rdEdit.det.rounds[+rdc.dataset.r].tables[+rdc.dataset.t].result = null; renderStats(); return; }
+      if (e.target.closest(".rd-box")) return;
       if (e.target.closest("[data-edit-close]")){ editPlayer = null; editMsg = {}; renderStats(); return; }
       const fx = e.target.closest("[data-fd-export]");
       if (fx){ exportarFecha(fx.dataset.fdExport); return; }
@@ -5989,7 +6082,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   async function saveFechaToHist(){
     const ev = currentEvent(); if (!ev) return true;
     const f = ev.fecha, id = S.archivedId || "f" + f.replace(/-/g, "") + "_" + Math.random().toString(36).slice(2, 6);
-    const doc = Object.assign({}, ev, {id, fecha:f, enCurso:false, guardado:Date.now()});
+    const doc = Object.assign({}, ev, {id, fecha:f, enCurso:false, guardado:Date.now(), detalle:detalleDe(S)});
     if (M.mode === "live"){
       try { await M.db.doc("historial/" + id).set(JSON.parse(JSON.stringify(doc))); } catch(e){ return false; }
     } else { hist[id] = doc; try { localStorage.setItem(HKEY, JSON.stringify(hist)); } catch(e){} }
