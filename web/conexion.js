@@ -588,20 +588,32 @@ a.btn{color:inherit;text-decoration:none;display:inline-flex;align-items:center}
     if (w && w.ids) q = q.in(T[t].key, Array.from(w.ids));
     return q;
   }
+  // Cada consulta lleva un número. Si dos respuestas llegan desordenadas, la más vieja no pisa a la más nueva
+  // (antes, una respuesta atrasada podía devolver la liga a un estado anterior).
+  let SEQ = 0;
   async function load(t){
     const w = watch[t]; if (!w) return;
+    const n = ++SEQ;
     const {data, error} = await filtrar(t, sb.from(t).select("*"));
     if (error){ w.subs.forEach(s => s.err && s.err(error)); return; }
-    w.rows = new Map((data || []).map(r => [String(r[T[t].key]), fromRow(t, r)]));
+    const filas = new Map((data || []).map(r => [String(r[T[t].key]), fromRow(t, r)]));
+    w.apl = w.apl || new Map();
+    if (w.rows) w.apl.forEach((m, id) => { if (m > n){ if (w.rows.has(id)) filas.set(id, w.rows.get(id)); else filas.delete(id); } });
+    filas.forEach((_, id) => { if (!((w.apl.get(id) || 0) > n)) w.apl.set(id, n); });
+    w.rows = filas;
     avisar(t);
   }
   function avisar(t){ const w = watch[t]; w.subs.forEach(s => { try { s.cb(w.rows); } catch(e){ console.error(e); } }); }
   // Recarga una sola fila (cuando el tiempo real avisa que cambió): mucho menos tráfico que bajar la tabla entera
   async function loadFila(t, id){
     const w = watch[t]; if (!w || !w.rows) return reload(t);
+    const n = ++SEQ;
     let q = sb.from(t).select("*").eq(T[t].key, id); if (T[t].scoped) q = q.eq("liga", LIGA_ID);
     const {data, error} = await q.maybeSingle();
     if (error) return reload(t);
+    w.apl = w.apl || new Map();
+    if ((w.apl.get(String(id)) || 0) > n) return;   // ya llegó una respuesta más nueva de esta fila
+    w.apl.set(String(id), n);
     if (data) w.rows.set(String(id), fromRow(t, data)); else w.rows.delete(String(id));
     avisar(t);
   }

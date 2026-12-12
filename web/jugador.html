@@ -1849,7 +1849,14 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     st.rounds.push(buildRound(st, 0));
     return st;
   }
+  // Versión de la jornada: cada guardado sube el número. Una copia que llega con un número menor al último visto
+  // es vieja (respuestas de red que llegan desordenadas) y se ignora: así nada "vuelve atrás" (p. ej. la ruleta
+  // volvía a mostrar a quienes ya habían ganado).
+  let verS = 0;
+  const esVieja = d => !!(d && d._v && d._v < verS);
+  const verVista = d => { if (d && d._v > verS) verS = d._v; };
   function commit(){
+    if (S && !TV_APP){ S._v = Math.max(Date.now(), verS + 1); verS = S._v; }
     // La ventana de proyección (2 pantallas) solo muestra: nunca guarda. Si guardara, su copia (que puede venir un poco
     // atrasada) pisaría lo que el organizador acaba de hacer en el panel, por ejemplo el reloj.
     if (TV_APP){ render(); return; }
@@ -6087,7 +6094,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   }, TV_MS);
   const PANTALLA_APP = TV_APP;
   try { if (!PORTAL && window.BroadcastChannel) canalTV = new BroadcastChannel("desafio-proyeccion:" + LIGA); } catch(e){}
-  if (TV_APP && canalTV) canalTV.onmessage = e => { try { if (e.data && e.data.S){ S = normalize(e.data.S); render(); } } catch(err){} };
+  if (TV_APP && canalTV) canalTV.onmessage = e => { try { if (e.data && e.data.S && !esVieja(e.data.S)){ verVista(e.data.S); S = normalize(e.data.S); render(); } } catch(err){} };
   if (TV_APP){
     document.body.classList.add("tv-app");
     // la app de escritorio cambia lo que se proyecta: "live" (mesas, reloj y standing) o "sorteo" (ruleta)
@@ -6191,6 +6198,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     try {
       db.doc(STATE_DOC).onSnapshot(s => {
         const d = s.exists ? s.data() : null;
+        if (esVieja(d)) return;   // llegó tarde una versión anterior: se ignora
+        verVista(d);
         S = d && d.players ? normalize(d) : null; ready = true;
         render(); autoApply(); limpiarEventoViejo();
       }, fail);
