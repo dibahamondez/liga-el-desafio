@@ -1622,8 +1622,9 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   const deckCIEf = k => DECK[k] ? ciDeEf(DECK[k].cmd) : null;
   // true = puede ser comandante del mazo · false = no · null = aún no se sabe (Scryfall no respondió todavía)
   function cmdElegible(k, name, conPartner){
+    if (conPartner) return true;   // con partner se pueden elegir todas las legendarias del mazo (sin filtro de identidad de color)
     const dk = deckCIEf(k), c = ciDeEf(name); if (dk == null || c == null) return null;
-    return conPartner ? [...c].every(x => dk.includes(x)) : c === dk;
+    return c === dk;
   }
   const ciNombre = ci => { const n = {W:"blanco", U:"azul", B:"negro", R:"rojo", G:"verde"}; return ci ? "WUBRG".split("").filter(x => ci.includes(x)).map(x => n[x]).join(", ") : "incolora"; };
   let ciPre = false;
@@ -1879,7 +1880,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const d = DECK[k], typed = (query || "").trim(), conPartner = hasPartner(input.id.replace(/Cmd2?$/, ""));
     resolveCIs(d.legs.concat(d.cmd)).then(got => { if (got && comboState && comboState.input === input) comboOpen(input, true); });
     const visibles = d.legs.filter(l => (!typed || hit(l)) && cmdElegible(k, l, conPartner) !== false);
-    const opts = visibles.map(l => ({value:l, main:l, sub: l === d.cmd ? "Comandante de portada" : cmdElegible(k, l, conPartner) == null ? "Comprobando identidad de color…" : "Legendaria del mazo · misma identidad de color", ci:ciFor(l)}));
+    const opts = visibles.map(l => ({value:l, main:l, sub: l === d.cmd ? "Comandante de portada" : cmdElegible(k, l, conPartner) == null ? "Comprobando identidad de color…" : conPartner ? "Legendaria del mazo" : "Legendaria del mazo · misma identidad de color", ci:ciFor(l)}));
     // las que no tienen la identidad de color del mazo no se muestran (tampoco si se escriben a mano)
     if (typed && !d.legs.some(l => fold(l) === fold(typed)) && cmdElegible(k, typed, conPartner) !== false) opts.push({value:typed, main:`Usar “${typed}”`, sub:"Escribir otra carta a mano"});
     return opts;
