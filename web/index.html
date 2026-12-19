@@ -1534,7 +1534,15 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     });
     return n;
   }
+  // Backgrounds que traen los precon de Baldur's Gate (2022). Los demás mazos los completa el actualizador desde MTGJSON.
+  const BG_FIJOS = {
+    clb1:["Commander Legends: Battle for Baldur's Gate", "Party Time", ["Folk Hero"]],
+    clb2:["Commander Legends: Battle for Baldur's Gate", "Mind Flayarrrs", ["Haunted One"]],
+    clb3:["Commander Legends: Battle for Baldur's Gate", "Draconic Dissent", ["Clan Crafter"]],
+    clb4:["Commander Legends: Battle for Baldur's Gate", "Exit from Exile", ["Passionate Archaeologist"]]
+  };
   setTimeout(function cargarMazosExtra(){   // en el siguiente ciclo: aquí todavía no existen fold(), render(), etc.
+    agregarBackgrounds(BG_FIJOS);
     let cache = null; try { cache = JSON.parse(localStorage.getItem(MAZOS_CK) || "null"); } catch(e){}
     if (cache && cache.mazos && (agregarMazos(cache.mazos) + agregarBackgrounds(cache.backgrounds))) try { render(); } catch(e){}
     if (cache && Date.now() - (cache.t || 0) < 6 * 36e5) return;   // se revisa cada 6 horas como máximo
