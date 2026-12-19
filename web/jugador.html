@@ -576,19 +576,22 @@ th.ayuda{cursor:help;text-decoration:underline dotted rgba(255,255,255,.35);text
 .th-pop{position:fixed;z-index:200;max-width:240px;background:var(--surface);border:1px solid var(--gold);border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.35;color:var(--text,#eee);box-shadow:0 10px 30px rgba(0,0,0,.55);text-transform:none;letter-spacing:0;font-family:inherit;pointer-events:none;animation:popIn .15s ease}
 /* Companion: QR del evento en el modo pantalla */
 .tv-comp{display:none}
-body.display .tv-comp:not([hidden]){display:flex;flex-direction:row;align-items:flex-end;gap:14px;position:fixed;right:22px;bottom:22px;z-index:20;animation:tcEntra .5s cubic-bezier(.22,.9,.3,1)}
-@keyframes tcEntra{from{opacity:0;transform:translateX(24px)}}
-.tc-card{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--surface);border:2px solid var(--gold);border-radius:18px;padding:12px 14px;box-shadow:0 18px 50px rgba(0,0,0,.6);width:min(300px,19vw);text-align:center;min-height:0;box-sizing:border-box}
+/* Los QR ocupan la columna libre a la derecha de la lista de participantes (ubicarQr fija left/top/width/height y --qr) */
+body.display .tv-comp:not([hidden]){display:flex;flex-direction:row;align-items:flex-start;justify-content:center;gap:var(--qgap,22px);position:fixed;right:22px;bottom:22px;z-index:20;box-sizing:border-box;animation:tcEntra .5s cubic-bezier(.22,.9,.3,1)}
+body.display .tv-comp.col{flex-direction:column}
+@keyframes tcEntra{from{opacity:0;transform:translateY(14px)}}
+.tc-card{display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--surface);border:2px solid var(--gold);border-radius:18px;padding:16px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.6);text-align:center;box-sizing:border-box}
 .tc-card.wsp{border-color:#25d366}
 .tc-card.wsp .tc-t{color:#7ee2a3}
-.tc-qr{width:min(250px,15vw,calc(100vh - 480px));aspect-ratio:1;background:#fff;border-radius:10px;padding:6px;box-sizing:border-box}
+.tc-card.comp{border-color:#8ab4ff}
+.tc-card.comp .tc-t{color:#b9d0ff}
+.tc-qr,.tc-card.comp img{width:var(--qr,220px);height:var(--qr,220px);background:#fff;border-radius:12px;padding:8px;box-sizing:border-box;flex:none}
 .tc-qr svg{display:block;width:100%;height:100%}
-.tc-card.comp img{width:min(250px,15vw,calc(100vh - 480px));height:auto;aspect-ratio:1}
+.tc-card.comp img{object-fit:contain;image-rendering:pixelated}
 @media (prefers-reduced-motion:reduce){body.display .tv-comp:not([hidden]){animation:none}}
-.tv-comp img{width:230px;height:230px;object-fit:contain;background:#fff;border-radius:10px;padding:6px;image-rendering:pixelated}
-.tc-t{font-family:var(--f-display);font-weight:900;font-size:16px;text-transform:uppercase;line-height:1.15}
-.tc-s{font-size:13px;color:var(--muted)}
-.tc-c{font-family:var(--f-num);font-size:30px;letter-spacing:.18em;color:var(--gold)}
+.tc-t{font-family:var(--f-display);font-weight:900;font-size:clamp(15px,calc(var(--qr,220px) * .085),26px);text-transform:uppercase;line-height:1.1;white-space:nowrap;color:var(--gold)}
+.tc-s{font-size:clamp(12px,calc(var(--qr,220px) * .058),17px);color:var(--muted);line-height:1.3;white-space:nowrap}
+.tc-c{font-family:var(--f-num);font-size:clamp(20px,calc(var(--qr,220px) * .12),34px);letter-spacing:.18em;color:var(--gold);line-height:1}
 .comp-row{align-items:flex-end}
 .comp-qr{display:flex;gap:10px;align-items:center}
 .comp-qr img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:8px;padding:4px;image-rendering:pixelated}
@@ -2170,6 +2173,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
         <div class="box insc-list"><h3>Participantes</h3>${n ? `<ol class="reg-list">${list.map((r, i) => `<li><span class="n">${i + 1}</span><span class="nm-wrap"><span class="nm">${esc(fullName(r))}</span>${verTodo() || (M.uid && (r.id === "u:" + M.uid || links[M.uid] === r.id)) ? cmdLineDeck(r.deck, true) : (r.deck && (r.deck.k || r.deck.c) ? OCULTO : cmdLineDeck(r.deck, true))}${ADMUI() && (r.email || correoDe(fullName(r))) ? `<span class="cmd">${esc(r.email || correoDe(fullName(r)))}</span>` : ""}</span>${ADMUI() ? `<span class="reg-act">${r.src === "admin" ? `<button type="button" data-reg-edit="${esc(r.id)}">Editar</button>` : '<span class="tag">Por cuenta</span>'}<button type="button" data-reg-del="${esc(r.id)}">Quitar</button></span>` : ""}</li>`).join("")}</ol>` : '<p class="msg">Todavía no hay inscritos.</p>'}</div>
       </div>
 `;
+    requestAnimationFrame(ubicarQr);
   }
   function cmdLineDeck(d, long){
     if (!d || !(d.k || d.c)) return UNO() ? "" : `<span class="cmd none">${B3 ? "Sin comandante declarado" : "Sin mazo declarado"}</span>`;
@@ -4655,6 +4659,30 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   // ---------- Companion (EventLink): código y QR del evento de la fecha ----------
   // El QR lo genera EventLink al crear el evento: el organizador sube una captura y escribe el código.
   const compDe = () => (S && S.eventlink) || {};
+  // Ubica los QR en el espacio libre a la derecha de la lista de participantes y calcula un tamaño parejo para todos
+  function ubicarQr(){
+    const tv = $("tvComp"); if (!tv || tv.hidden) return;
+    const n = tv.children.length; if (!n) return;
+    const lista = document.querySelector("#insc .insc-list"), grid = document.querySelector("#insc .insc-grid");
+    const W = innerWidth, H = innerHeight, mb = 22;
+    let L, T, R = W - 30;
+    if (lista && grid && lista.offsetParent){
+      const rl = lista.getBoundingClientRect(), rg = grid.getBoundingClientRect();
+      L = rl.right + 24; T = rl.top; R = rg.right;
+    }
+    if (!L || R - L < 300){ L = W * .45; T = H * .4; }          // sin lista visible: esquina inferior derecha como antes
+    const aw = R - L, ah = H - mb - T, gap = Math.max(14, Math.min(28, aw * .025));
+    const extra = 118, extraC = 160;                             // título + pie (+ código de Companion)
+    const comp = tv.querySelector(".tc-card.comp .tc-c") ? extraC : extra;
+    const fila = Math.min((aw - gap * (n - 1)) / n - 40, ah - comp);
+    const col = Math.min(aw - 40, (ah - gap * (n - 1)) / n - comp);
+    const enCol = col > fila * 1.15;
+    const q = Math.floor(Math.max(120, Math.min(420, enCol ? col : fila)));
+    tv.classList.toggle("col", enCol);
+    Object.assign(tv.style, {left: L + "px", top: T + "px", right: (W - R) + "px", bottom: mb + "px"});
+    tv.style.setProperty("--qr", q + "px"); tv.style.setProperty("--qgap", gap + "px");
+  }
+  window.addEventListener("resize", () => requestAnimationFrame(ubicarQr));
   function renderCompanion(){
     const c = compDe(), tv = $("tvComp");
     if (tv){
@@ -4665,9 +4693,10 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       const k = (c.qr || "").length + "|" + (c.codigo || "") + "|" + wsp + "|" + ins;
       if (ver && tv.dataset.k !== k){ tv.dataset.k = k;
         const tarjeta = (cls, titulo, qr, pie) => `<div class="tc-card ${cls}"><b class="tc-t">${titulo}</b><div class="tc-qr">${qr}</div><span class="tc-s">${pie}</span></div>`;
-        tv.innerHTML = tarjeta("ins", (EV ? `Inscríbete en ${LIGAS.evento.nombre}` : `Inscríbete en la ${B3 ? "Liga Bracket 3" : "Liga Precon"}`), qrSvg(ins), "liga-eldesafio.netlify.app")
-          + (wsp ? tarjeta("wsp", "Únete al grupo de WhatsApp", qrSvg(wsp), "Avisos, mesas y resultados") : "")
-          + (!(c.qr || c.codigo) ? "" : `<div class="tc-card comp">` + `<b class="tc-t">Inscríbete también en Companion</b>${c.qr ? `<img src="${c.qr}" alt="Código QR del evento en Magic Companion">` : ""}<span class="tc-s">Escanea con la cámara del celular${c.codigo ? " o ingresa el código" : ""}</span>${c.codigo ? `<span class="tc-c">${esc(c.codigo)}</span>` : ""}</div>`); }
+        tv.innerHTML = tarjeta("ins", "Inscríbete", qrSvg(ins), "liga-eldesafio.netlify.app")
+          + (wsp ? tarjeta("wsp", "Grupo de WhatsApp", qrSvg(wsp), "Avisos, mesas y resultados") : "")
+          + (!(c.qr || c.codigo) ? "" : `<div class="tc-card comp">` + `<b class="tc-t">Companion</b>${c.qr ? `<img src="${c.qr}" alt="Código QR del evento en Magic Companion">` : ""}<span class="tc-s">Inscríbete también en Magic Companion${c.codigo ? " con el código" : ""}</span>${c.codigo ? `<span class="tc-c">${esc(c.codigo)}</span>` : ""}</div>`); }
+      if (ver) requestAnimationFrame(ubicarQr);
     }
     const wl = $("wspLink"); if (wl && document.activeElement !== wl) wl.value = wspDe();
     const box = $("compBox"); if (!box || typing(box)) return;
