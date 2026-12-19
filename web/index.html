@@ -1180,7 +1180,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   <div class="ev-h"><h3 id="evTit">Evento especial</h3><button class="acc-x" type="button" id="evX" aria-label="Cerrar">×</button></div>
   <p class="msg" id="evEstado" style="margin:0"></p>
   <div class="field"><label for="evNombre">Nombre del evento</label><input id="evNombre" maxlength="32" placeholder="Ej.: Modo C, Torneo de verano" autocomplete="off"></div>
-  <div class="field"><label for="evModo">Modo de juego</label><select id="evModo"><option value="commander">Commander casual · mesas de 4</option><option value="party">Commander Party · mesas de 4</option><option value="precon">Precon · como la Liga Precon</option><option value="draft">Draft · 1 vs 1</option><option value="prerelease">Prerelease · 1 vs 1</option></select><small class="note" id="evModoNota"></small></div>
+  <div class="field"><label for="evModo">Modo de juego</label><select id="evModo"><option value="commander">Commander casual · mesas de 4</option><option value="party">Commander Party · solo precon, como la Liga Precon</option><option value="draft">Draft · 1 vs 1</option><option value="prerelease">Prerelease · 1 vs 1</option></select><small class="note" id="evModoNota"></small></div>
   <div class="row">
     <div class="field"><label for="evMin">Minutos por ronda</label><input type="number" id="evMin" min="10" max="180" value="60"></div>
     <div class="field"><label for="evRondas">Cantidad de rondas</label><input type="number" id="evRondas" min="1" max="8" value="3"></div>
@@ -1478,10 +1478,10 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   let EVENTO = (() => { try { return JSON.parse(localStorage.getItem(EV_CK)) || null; } catch(e){ return null; } })();
   const evActivo = () => !!(EVENTO && EVENTO.activo && EVENTO.nombre);
   // Modo de juego del evento: Commander casual (mesas de 4) o Draft / Prerelease (1 vs 1, sin comandante, 20 vidas)
-  // Precon: igual que la Liga Precon (mazo precon, kills, sobrevivir y tope; ajustable en "Ajustes de esta fecha")
-  const MODOS_EV = {commander:{nombre:"Commander casual", mesa:4, txt:"mesas de 4"}, party:{nombre:"Commander Party", mesa:4, txt:"mesas de 4"},
-    precon:{nombre:"Precon", mesa:4, txt:"mesas de 4, puntaje de la Liga Precon", precon:true}, draft:{nombre:"Draft", mesa:2, txt:"1 vs 1"}, prerelease:{nombre:"Prerelease", mesa:2, txt:"1 vs 1"}};
-  const modoEv = () => MODOS_EV[(EVENTO && EVENTO.modo) || "commander"] || MODOS_EV.commander;
+  // Commander Party: solo mazos precon y se juega igual que la Liga Precon (kills, sobrevivir y tope; ajustable en "Ajustes de esta fecha")
+  const MODOS_EV = {commander:{nombre:"Commander casual", mesa:4, txt:"mesas de 4"},
+    party:{nombre:"Commander Party", mesa:4, txt:"solo precon, puntaje de la Liga Precon", precon:true}, draft:{nombre:"Draft", mesa:2, txt:"1 vs 1"}, prerelease:{nombre:"Prerelease", mesa:2, txt:"1 vs 1"}};
+  const modoEv = () => MODOS_EV[(EVENTO && EVENTO.modo === "precon" ? "party" : EVENTO && EVENTO.modo) || "commander"] || MODOS_EV.commander;
   const EV_PRE = () => EV && !!modoEv().precon;   // evento que se juega como la Liga Precon
   const ajustarModoEv = () => { if (EV) B3 = !EV_PRE(); document.body.classList.toggle("ev-pre", EV_PRE()); };
   ajustarModoEv();
