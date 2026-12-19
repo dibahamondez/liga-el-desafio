@@ -1736,7 +1736,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (B3){ const r = readCmdB3(prefix); return r ? Object.assign(r, {ts: Date.now()}) : null; }
     const k = DECK_BY_LABEL[$(prefix + "Deck").value.trim()];
     const c2 = hasPartner(prefix) ? (($(prefix + "Cmd2") || {}).value || "").trim() : "";
-    if (hasPartner(prefix) && !c2){ $(prefix + "Err").textContent = "Elige el segundo comandante (o desmarca partner)."; return null; }
+    if (hasPartner(prefix) && !c2){ $(prefix + "Err").textContent = esBg(prefix) ? "Elige el background (o desmarca background)." : "Elige el segundo comandante (o desmarca partner)."; return null; }
     const c = ($(prefix + "Cmd").value.trim()) + (c2 ? " + " + c2 : "");
     if (!k){ $(prefix + "Err").textContent = "Elige el mazo desde el desplegable: debe ser un precon de la lista."; return null; }
     if (!c){ $(prefix + "Err").textContent = "Elige el comandante."; return null; }
@@ -1755,12 +1755,44 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const id = "WUBRG".split("").filter(c => ka.includes(c)).join(""), hy = "WUBRG".split("").filter(c => ha.includes(c)).join("");
     return hy ? id + "~" + hy : id;
   }
-  function partnerHTML(prefix, c2, ci){
-    return `<label class="chk-partner wide"><input type="checkbox" id="${prefix}Partner" data-partner="${prefix}" ${c2 ? "checked" : ""}> <span>Mi comandante tiene <b>partner</b> (juego con dos comandantes)</span></label>
-      <div class="field wide" id="${prefix}Cmd2Box" ${c2 ? "" : "hidden"}><label for="${prefix}Cmd2">Segundo comandante</label>${B3 ? cmdSearchHTML(prefix + "Cmd2", c2, ci) : comboHTML(prefix + "Cmd2", c2 || "", "Elige el segundo comandante")}</div>`;
+  /* ---------- Background: el segundo "comandante" es un encantamiento legendario (Elige un trasfondo) ---------- */
+  // Lista de todos los Background de Scryfall, guardada 7 días en el navegador
+  const BG_CK = "__backgrounds_v1";
+  let BGS = (() => { try { const x = JSON.parse(localStorage.getItem(BG_CK) || "null"); return x && Date.now() - x.t < 7 * 864e5 ? x.n : null; } catch(e){ return null; } })();
+  let bgCargando = null;
+  function cargarBackgrounds(){
+    if (BGS || bgCargando) return bgCargando;
+    bgCargando = (async () => {
+      try {
+        let url = "https://api.scryfall.com/cards/search?q=" + encodeURIComponent("t:background game:paper") + "&unique=cards&order=name", n = [];
+        for (let i = 0; url && i < 4; i++){ const r = await fetch(url, {headers:{Accept:"application/json"}}); if (!r.ok) break; const j = await r.json(); n = n.concat((j.data || []).map(c => c.name)); url = j.has_more ? j.next_page : null; }
+        if (n.length){ BGS = n; try { localStorage.setItem(BG_CK, JSON.stringify({t:Date.now(), n})); } catch(e){} }
+      } catch(e){}
+      bgCargando = null;
+      if (comboState && /Cmd2$/.test(comboState.input.id) && esBg(comboState.input.id.replace(/Cmd2$/, ""))) comboOpen(comboState.input, false);
+    })();
+    return bgCargando;
   }
-  const hasPartner = prefix => { const b = $(prefix + "Partner"); return !!(b && b.checked); };
-  document.addEventListener("change", e => { const b = e.target.closest && e.target.closest("[data-partner]"); if (!b) return; const box = $(b.dataset.partner + "Cmd2Box"); if (box) box.hidden = !b.checked; });
+  const esBackgroundNombre = n => !!(n && BGS && BGS.some(b => fold(b) === fold(n)));
+  function partnerHTML(prefix, c2, ci){
+    const bg = !!c2 && esBackgroundNombre(c2);
+    return `<label class="chk-partner wide"><input type="checkbox" id="${prefix}Partner" data-partner="${prefix}" ${c2 && !bg ? "checked" : ""}> <span>Mi comandante tiene <b>partner</b> (juego con dos comandantes)</span></label>
+      <label class="chk-partner wide"><input type="checkbox" id="${prefix}Bg" data-bg="${prefix}" ${bg ? "checked" : ""}> <span>Mi comandante tiene <b>background</b> (encantamiento legendario: Elige un trasfondo)</span></label>
+      <div class="field wide" id="${prefix}Cmd2Box" ${c2 ? "" : "hidden"}><label for="${prefix}Cmd2" id="${prefix}Cmd2Lbl">${bg ? "Background" : "Segundo comandante"}</label>${B3 ? cmdSearchHTML(prefix + "Cmd2", c2, ci) : comboHTML(prefix + "Cmd2", c2 || "", bg ? "Elige el background" : "Elige el segundo comandante")}</div>`;
+  }
+  const esBg = prefix => { const b = $(prefix + "Bg"); return !!(b && b.checked); };
+  // "Partner" en el resto del código = hay segundo comandante (partner o background)
+  const hasPartner = prefix => { const b = $(prefix + "Partner"); return !!(b && b.checked) || esBg(prefix); };
+  document.addEventListener("change", e => {
+    const b = e.target.closest && e.target.closest("[data-partner], [data-bg]"); if (!b) return;
+    const pre = b.dataset.partner || b.dataset.bg, otro = $(pre + (b.dataset.bg ? "Partner" : "Bg"));
+    if (b.checked && otro) otro.checked = false;   // uno u otro
+    const bg = esBg(pre), box = $(pre + "Cmd2Box"), lbl = $(pre + "Cmd2Lbl"), inp = $(pre + "Cmd2");
+    if (box) box.hidden = !hasPartner(pre);
+    if (lbl) lbl.textContent = bg ? "Background" : "Segundo comandante";
+    if (inp){ inp.placeholder = bg ? "Elige el background" : (B3 ? inp.placeholder : "Elige el segundo comandante"); if (inp.value && bg !== esBackgroundNombre(inp.value)) inp.value = ""; }
+    if (bg) cargarBackgrounds();
+  });
   function readCmdB3(prefix){
     const a = readCmd(prefix); if (!a) return null;
     if (!hasPartner(prefix)) return a;
@@ -1771,7 +1803,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   function readCmd(prefix, campo){
     campo = campo || "Cmd";
     const i = $(prefix + campo), err = $(prefix + "Err"), v = (i.value || "").trim();
-    if (!v){ err.textContent = campo === "Cmd2" ? "Escribe y elige el segundo comandante (o desmarca partner)." : "Escribe y elige el comandante."; return null; }
+    if (!v){ err.textContent = campo === "Cmd2" ? (esBg(prefix) ? "Escribe y elige el background (o desmarca background)." : "Escribe y elige el segundo comandante (o desmarca partner).") : "Escribe y elige el comandante."; return null; }
     if (i.dataset.ok !== v && !scry.fail){ err.textContent = "Elige el comandante desde la lista de resultados (así queda bien escrito)."; return null; }
     return {k:"", c:v, ci:i.dataset.ok === v && i.dataset.ci !== "?" ? (i.dataset.ci || "") : undefined};
   }
@@ -1892,6 +1924,13 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       return PRECONS.filter(([set, name, cmd, legs]) => !esSecretLair(set) && hit(name + " " + set + " " + (legs || [cmd]).join(" ")))
         .map(([set, name, cmd]) => ({value:name + " — " + set, main:name, sub:set + " · " + cmd, ci:ciFor(cmd)}));
     }
+    if (/Cmd2$/.test(input.id) && esBg(input.id.replace(/Cmd2$/, ""))){
+      const typed = (query || "").trim();
+      if (!BGS){ cargarBackgrounds(); return [{value:"", main:"Cargando backgrounds…", sub:"Desde Scryfall", disabled:true}].concat(typed ? [{value:typed, main:`Usar “${typed}”`, sub:"Escribir el background a mano"}] : []); }
+      const o = BGS.filter(n => !typed || hit(n)).map(n => ({value:n, main:n, sub:"Background · encantamiento legendario"}));
+      if (typed && !BGS.some(n => fold(n) === fold(typed))) o.push({value:typed, main:`Usar “${typed}”`, sub:"Escribir el background a mano"});
+      return o.length ? o : [{value:"", main:"Sin resultados", sub:"", disabled:true}];
+    }
     const k = DECK_BY_LABEL[($(input.id.replace(/Cmd2?$/, "Deck")) || {}).value || ""];
     if (!k) return [{value:"", main:"Elige primero el mazo", sub:"", disabled:true}];
     const d = DECK[k], typed = (query || "").trim(), conPartner = hasPartner(input.id.replace(/Cmd2?$/, ""));
@@ -1920,7 +1959,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const list = $(input.id + "List"); if (!list) return;
     // solo una lista abierta a la vez
     document.querySelectorAll(".combo-list:not([hidden])").forEach(l => { if (l !== list){ l.hidden = true; const i = $(l.id.replace(/List$/, "")); if (i) i.setAttribute("aria-expanded", "false"); } });
-    const isDeckPicked = (/Deck$/.test(input.id) && DECK_BY_LABEL[input.value]) || (/Cmd2?$/.test(input.id) && (() => { const k = DECK_BY_LABEL[($(input.id.replace(/Cmd2?$/, "Deck")) || {}).value || ""]; return k && DECK[k].legs.includes(input.value); })());
+    const isDeckPicked = !(/Cmd2$/.test(input.id) && esBg(input.id.replace(/Cmd2$/, ""))) && ((/Deck$/.test(input.id) && DECK_BY_LABEL[input.value]) || (/Cmd2?$/.test(input.id) && (() => { const k = DECK_BY_LABEL[($(input.id.replace(/Cmd2?$/, "Deck")) || {}).value || ""]; return k && DECK[k].legs.includes(input.value); })()));
     const opts = comboOptions(input, showAll || isDeckPicked ? "" : input.value);
     comboState = {input, opts, idx: opts.findIndex(o => !o.disabled)};
     list._opts = opts;
@@ -2048,7 +2087,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const first = nombreBonito(v("First")), last = nombreBonito(v("Last")), k = B3 ? "" : DECK_BY_LABEL[v("Deck")], c1 = v("Cmd"), c2 = !B3 && hasPartner(prefix) ? v("Cmd2") : "";
     const errNom = nombreRealErr(first, "nombre") || nombreRealErr(last, "apellido");
     if (errNom){ $(prefix + "Err").textContent = errNom; return null; }
-    if (!B3 && hasPartner(prefix) && !c2){ $(prefix + "Err").textContent = "Elige el segundo comandante (o desmarca partner)."; return null; }
+    if (!B3 && hasPartner(prefix) && !c2){ $(prefix + "Err").textContent = esBg(prefix) ? "Elige el background (o desmarca background)." : "Elige el segundo comandante (o desmarca partner)."; return null; }
     if (c2 && fold(c1) === fold(c2)){ $(prefix + "Err").textContent = "Los dos comandantes deben ser distintos."; return null; }
     const c = c2 ? c1 + " + " + c2 : c1;
     if (!B3 && k && c){
@@ -6286,6 +6325,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-auth]"); if (b && window.Auth) window.Auth.open(b.dataset.auth); });
   setInterval(tick, 250);
+  if (!TV_APP && !UNO()) setTimeout(() => cargarBackgrounds(), 3000);   // para reconocer backgrounds ya inscritos
   // ---------- Evento especial ----------
   function guardarEventoLocal(){ try { if (EVENTO) localStorage.setItem(EV_CK, JSON.stringify(EVENTO)); else localStorage.removeItem(EV_CK); } catch(e){} }
   function pintarEvento(){
