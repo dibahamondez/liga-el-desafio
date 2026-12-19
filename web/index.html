@@ -2057,7 +2057,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       const malo = partes.find(x => cmdElegible(k, x, !!c2) === false);
       const suma = partes.every(x => ciDeEf(x) != null) && dk != null ? [...new Set(partes.flatMap(x => [...ciDeEf(x)]))].sort().join("") : null;
       if (malo){ $(prefix + "Err").textContent = `${malo} no puede ser comandante de ${DECK[k].name}: su identidad de color (${ciNombre(ciDeEf(malo))}) no es la del mazo (${ciNombre(dk)}).`; return null; }
-      if (c2 && suma != null && suma !== dk){ $(prefix + "Err").textContent = `Entre los dos comandantes deben sumar la identidad de color del mazo (${ciNombre(dk)}); juntos dan ${ciNombre(suma)}.`; return null; }
+      // con partner no se exige identidad de color: cualquier par de legendarias del mazo vale
     }
     const b3 = B3 && !UNO() ? readCmdB3(prefix) : null;
     if (BR3 && prefix === "rgS" && b3 && !$(prefix + "Rules").checked){ $(prefix + "Err").textContent = "Confirma que tu mazo cumple las reglas de la liga."; return null; }
