@@ -43,11 +43,27 @@ for (const d of candidatos){
   nuevos++;
   if (!LOCAL) await new Promise(r => setTimeout(r, 300));   // sin apurar al servidor de MTGJSON
 }
+// Backgrounds (encantamientos legendarios "Elige un trasfondo") que trae cada mazo de Commander, de cualquier año.
+// Se revisa cada mazo una sola vez (queda en bgRevisados) y se guardan solo los que traen alguno.
+const esBackground = c => (c.subtypes || []).includes("Background");
+const bgPrevio = previo.backgrounds || {}, revisados = new Set(previo.bgRevisados || []);
+const backgrounds = {}; Object.entries(bgPrevio).forEach(([f, v]) => backgrounds[f] = v);
+let bgNuevos = 0;
+for (const d of (lista.data || []).filter(d => d.type === "Commander Deck" && d.releaseDate && d.releaseDate <= hoy)){
+  if (revisados.has(d.fileName)) continue;
+  const j = await leer("decks/" + d.fileName + ".json"); revisados.add(d.fileName);
+  if (!j || !j.data) continue;
+  const deck = j.data, todas = (deck.commander || []).concat(deck.mainBoard || [], deck.sideBoard || []);
+  const bgs = unicos(todas.filter(esBackground).map(c => c.name));
+  if (bgs.length){ backgrounds[d.fileName] = [nombreSet[deck.code] || nombreSet[d.code] || d.code, deck.name || d.name, bgs]; bgNuevos++; }
+  if (!LOCAL) await new Promise(r => setTimeout(r, 200));
+}
 mazos.sort((a, b) => (b[6] || "").localeCompare(a[6] || "") || a[1].localeCompare(b[1]));
-const salida = {fuente: "MTGJSON (mtgjson.com)", formato: "[edición, mazo, comandante de portada, legendarias que pueden ser comandante, identidad de color, archivo MTGJSON, fecha]", mazos};
-const antes = JSON.stringify(previo.mazos || []), ahora = JSON.stringify(mazos);
+const salida = {fuente: "MTGJSON (mtgjson.com)", formato: "[edición, mazo, comandante de portada, legendarias que pueden ser comandante, identidad de color, archivo MTGJSON, fecha]", mazos,
+  backgrounds, formatoBackgrounds: "archivo MTGJSON → [edición, mazo, backgrounds del mazo]", bgRevisados: [...revisados].sort()};
+const antes = JSON.stringify([previo.mazos || [], previo.backgrounds || {}, previo.bgRevisados || []]), ahora = JSON.stringify([mazos, backgrounds, salida.bgRevisados]);
 if (antes !== ahora){
   salida.actualizado = new Date().toISOString();
   fs.writeFileSync(SALIDA, JSON.stringify(salida, null, 1) + "\n");
-  console.log(`mazos-extra.json actualizado: ${mazos.length} mazos (${nuevos} nuevos).`);
+  console.log(`mazos-extra.json actualizado: ${mazos.length} mazos (${nuevos} nuevos), ${Object.keys(backgrounds).length} mazos con backgrounds (${bgNuevos} nuevos).`);
 } else console.log(`Sin cambios (${mazos.length} mazos).`);

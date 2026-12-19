@@ -1524,15 +1524,25 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     });
     return n;
   }
+  // Backgrounds de cada mazo (de MTGJSON): {archivo: [edición, mazo, [backgrounds]]} → DECK[k].bgs
+  function agregarBackgrounds(m){
+    let n = 0; if (!m) return 0;
+    Object.values(m).forEach(([set, name, bgs]) => {
+      const nom = fold(nomBase(name)).trim();
+      const k = Object.keys(DECK).find(x => fold(DECK[x].name).trim() === nom && (!set || fold(DECK[x].set) === fold(set))) || Object.keys(DECK).find(x => fold(DECK[x].name).trim() === nom);
+      if (k && Array.isArray(bgs)){ const antes = (DECK[k].bgs || []).length; DECK[k].bgs = [...new Set((DECK[k].bgs || []).concat(bgs))]; if (DECK[k].bgs.length !== antes) n++; }
+    });
+    return n;
+  }
   setTimeout(function cargarMazosExtra(){   // en el siguiente ciclo: aquí todavía no existen fold(), render(), etc.
     let cache = null; try { cache = JSON.parse(localStorage.getItem(MAZOS_CK) || "null"); } catch(e){}
-    if (cache && cache.mazos && agregarMazos(cache.mazos)) try { render(); } catch(e){}
+    if (cache && cache.mazos && (agregarMazos(cache.mazos) + agregarBackgrounds(cache.backgrounds))) try { render(); } catch(e){}
     if (cache && Date.now() - (cache.t || 0) < 6 * 36e5) return;   // se revisa cada 6 horas como máximo
     const ctl = window.AbortController ? new AbortController() : null; if (ctl) setTimeout(() => ctl.abort(), 8000);
     fetch(MAZOS_URL, {cache: "no-store", signal: ctl ? ctl.signal : undefined}).then(r => r.ok ? r.json() : null).then(j => {
       if (!j || !Array.isArray(j.mazos)) return;
-      try { localStorage.setItem(MAZOS_CK, JSON.stringify({t: Date.now(), mazos: j.mazos})); } catch(e){}
-      const n = agregarMazos(j.mazos);
+      try { localStorage.setItem(MAZOS_CK, JSON.stringify({t: Date.now(), mazos: j.mazos, backgrounds: j.backgrounds || {}})); } catch(e){}
+      const n = agregarMazos(j.mazos) + agregarBackgrounds(j.backgrounds);
       if (typeof resolveCIs === "function") resolveCIs(j.mazos.flatMap(m => m[3] || [])).then(() => { try { ciRefresh(); } catch(e){} });
       if (n) try { render(); } catch(e){}
     }).catch(() => {});
@@ -1738,6 +1748,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const c2 = hasPartner(prefix) ? (($(prefix + "Cmd2") || {}).value || "").trim() : "";
     if (hasPartner(prefix) && !c2){ $(prefix + "Err").textContent = esBg(prefix) ? "Elige el background (o desmarca background)." : "Elige el segundo comandante (o desmarca partner)."; return null; }
     const c = ($(prefix + "Cmd").value.trim()) + (c2 ? " + " + c2 : "");
+    if (k && esBg(prefix) && c2 && !(DECK[k].bgs || []).some(b => fold(b) === fold(c2))){ $(prefix + "Err").textContent = (DECK[k].bgs || []).length ? `Elige un background que venga en ${DECK[k].name}.` : `${DECK[k].name} no trae backgrounds: desmarca background.`; return null; }
     if (!k){ $(prefix + "Err").textContent = "Elige el mazo desde el desplegable: debe ser un precon de la lista."; return null; }
     if (!c){ $(prefix + "Err").textContent = "Elige el comandante."; return null; }
     return {k, c: c || DECK[k].cmd, ts: Date.now()};
@@ -1926,6 +1937,15 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     }
     if (/Cmd2$/.test(input.id) && esBg(input.id.replace(/Cmd2$/, ""))){
       const typed = (query || "").trim();
+      // Precon: solo los backgrounds que trae el mazo (sin importar su color)
+      if (!B3){
+        const kd = DECK_BY_LABEL[($(input.id.replace(/Cmd2$/, "Deck")) || {}).value || ""];
+        if (!kd) return [{value:"", main:"Elige primero el mazo", sub:"", disabled:true}];
+        const lista = DECK[kd].bgs || [];
+        if (!lista.length) return [{value:"", main:"Este mazo no trae backgrounds", sub:"Desmarca background o elige otro mazo", disabled:true}];
+        const o = lista.filter(n => !typed || hit(n)).map(n => ({value:n, main:n, sub:"Background del mazo · encantamiento legendario"}));
+        return o.length ? o : [{value:"", main:"Sin resultados", sub:"", disabled:true}];
+      }
       if (!BGS){ cargarBackgrounds(); return [{value:"", main:"Cargando backgrounds…", sub:"Desde Scryfall", disabled:true}].concat(typed ? [{value:typed, main:`Usar “${typed}”`, sub:"Escribir el background a mano"}] : []); }
       const o = BGS.filter(n => !typed || hit(n)).map(n => ({value:n, main:n, sub:"Background · encantamiento legendario"}));
       if (typed && !BGS.some(n => fold(n) === fold(typed))) o.push({value:typed, main:`Usar “${typed}”`, sub:"Escribir el background a mano"});
@@ -2088,6 +2108,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const errNom = nombreRealErr(first, "nombre") || nombreRealErr(last, "apellido");
     if (errNom){ $(prefix + "Err").textContent = errNom; return null; }
     if (!B3 && hasPartner(prefix) && !c2){ $(prefix + "Err").textContent = esBg(prefix) ? "Elige el background (o desmarca background)." : "Elige el segundo comandante (o desmarca partner)."; return null; }
+    if (!B3 && esBg(prefix) && c2 && k && !(DECK[k].bgs || []).some(b => fold(b) === fold(c2))){ $(prefix + "Err").textContent = (DECK[k].bgs || []).length ? `Elige un background que venga en ${DECK[k].name}.` : `${DECK[k].name} no trae backgrounds: desmarca background.`; return null; }
     if (c2 && fold(c1) === fold(c2)){ $(prefix + "Err").textContent = "Los dos comandantes deben ser distintos."; return null; }
     const c = c2 ? c1 + " + " + c2 : c1;
     if (!B3 && k && c){
