@@ -968,15 +968,52 @@ body.liga-ev .tab[data-view="stats"],body.liga-ev .tab[data-view="salon"],body.l
 .pr-log li span{color:var(--muted);font-family:var(--f-num)}
 .pr-log li small{display:block;color:var(--muted)}
 .pr-vacio{color:var(--muted);font-size:14px;margin:0}
-/* Premio del giro en la ruleta */
-.premio-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
-.premio-pick label{font-weight:700;font-size:14px}
-.premio-pick select{max-width:100%;min-width:220px}
+.pr-row{grid-template-columns:auto minmax(0,1fr) auto auto}
+.pr-imp{display:flex;flex-direction:column;gap:6px}
+.pr-imp-r{display:grid;grid-template-columns:auto minmax(110px,.9fr) minmax(0,1.6fr) 70px;gap:6px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--surface-2)}
+.pr-imp-r.off{opacity:.55}
+.pr-imp-r small{grid-column:2/-1;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.pr-imp-r select,.pr-imp-r input{min-width:0}
+@media (max-width:560px){.pr-imp-r{grid-template-columns:auto 1fr 64px}.pr-imp-r .imp-n{grid-column:2/-1;order:3}}
+/* Premios del sorteo */
+.premio-pick{display:grid;grid-template-columns:minmax(0,1fr) 70px auto;gap:8px;align-items:center;margin-top:10px}
+.premio-pick select{min-width:0}
+.premio-pick #colaOtro{grid-column:1/-1;order:2}
+.cola-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.cola-list li,.ptv-lista li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:10px;background:var(--surface-2)}
+.cola-list li.sig,.ptv-lista li.sig{outline:2px solid var(--gold)}
+.cola-list li.dado,.ptv-lista li.dado{opacity:.7}
+.pr-txt{min-width:0}
+.pr-txt b{display:block;overflow-wrap:anywhere;font-size:14px}
+.pr-txt small{color:var(--muted);font-size:12px}
+.cola-list li.dado small,.ptv-lista li.dado small{color:var(--gold)}
+.pr-mini{width:34px;height:47px;border-radius:4px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.pr-sobre{background:linear-gradient(160deg,#6e1607,#2a0c07);border:1px solid var(--line)}
+.pr-sobre.foil{background:linear-gradient(135deg,#ff9a9e,#fad0c4,#a1c4fd,#c2e9fb,#d4fc79);color:#2a1604}
+.pr-quitar{border:none;background:none;color:var(--muted);font-size:20px;cursor:pointer;padding:0 4px}
+#btnSinPremio{font-size:13px;padding:6px 14px}
+.premios-tv{display:none}
+body.display.view-sorteo .premios-tv:not([hidden]){display:block}
+.ptv-lista,.ptv-ahora{position:fixed;top:120px;bottom:90px;width:calc((100vw - min(100vw - 60px, 100vh - 290px)) / 2 - 56px);max-width:460px;z-index:4;display:flex;flex-direction:column;gap:12px;animation:tcEntra .5s cubic-bezier(.22,.9,.3,1)}
+.ptv-lista{left:28px}
+.ptv-ahora{right:28px;align-items:center;justify-content:center;text-align:center}
+.ptv-lista h3{margin:0;font-family:var(--f-display);text-transform:uppercase;color:var(--gold);font-size:clamp(18px,1.6vw,28px)}
+.ptv-lista ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.ptv-lista .pr-mini{width:44px;height:61px}
+.ptv-lista .pr-txt b{font-size:clamp(14px,1.15vw,20px)}
+.ptv-lista .pr-txt small{font-size:clamp(12px,.95vw,16px)}
+.ptv-ahora .eyebrow{font-family:var(--f-num);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-size:clamp(14px,1.2vw,20px)}
+.ptv-ahora .ptv-img{width:min(100%,320px);aspect-ratio:63/88;height:auto;border-radius:4.5%/3.2%;object-fit:cover;box-shadow:0 20px 60px rgba(0,0,0,.7),0 0 0 2px var(--gold);display:flex;align-items:center;justify-content:center;font-size:90px}
+.ptv-ahora b{font-family:var(--f-display);font-weight:900;text-transform:uppercase;font-size:clamp(18px,1.8vw,30px);line-height:1.15}
+@media (max-aspect-ratio:5/4){body.display.view-sorteo .premios-tv{display:none!important}}
+body.display.view-sorteo #premioAhora{display:none}
 .premio-ahora{font-size:15px;text-align:center;color:var(--muted)}
 .premio-ahora b{color:var(--gold)}
 body.display #sorteo .premio-ahora{font-size:clamp(18px,2vw,26px)}
 body.display .premio-pick{display:none}
-.winner-card .wc-premio{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;background:rgba(233,180,76,.18);border:1px solid var(--gold);color:var(--gold);font-weight:700}
+.winner-card .wc-premio img{width:44px;height:61px;border-radius:4px;object-fit:cover;vertical-align:middle;margin-right:10px}
+body.display #sorteo .winner-card .wc-premio img{width:72px;height:100px}
+.winner-card .wc-premio{display:inline-flex;align-items:center;margin-top:8px;padding:6px 14px;border-radius:14px;background:rgba(233,180,76,.18);border:1px solid var(--gold);color:var(--gold);font-weight:700}
 .win-list .anular{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer;margin-left:6px}
 .win-list .anular.seguro{background:var(--red);border-color:var(--red);color:#fff}
 .ev-card{width:min(100%,460px);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
@@ -1224,19 +1261,25 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
 </div></div>
 <div class="ev-back" id="prBack" hidden><div class="ev-card pr-card" role="dialog" aria-modal="true" aria-labelledby="prTit">
   <div class="ev-h"><h3 id="prTit">🎁 Premios</h3><button class="acc-x" type="button" id="prX" aria-label="Cerrar">×</button></div>
-  <p class="note" style="margin:0">Solo lo ven los organizadores. Al sortear, eliges el premio antes de girar: el stock baja solo y queda anotado quién lo ganó.</p>
+  <p class="note" style="margin:0">Solo lo ven los organizadores. En el sorteo armas la lista de premios del día (se ve en la pantalla): cada giro se lleva el primero, el stock baja solo y queda anotado quién lo ganó.</p>
   <p class="err" id="prErr" style="margin:0"></p>
   <div class="pr-sec"><h4>Agregar al stock</h4>
     <div class="pr-add">
       <div class="field"><label for="prTipo">Tipo</label><select id="prTipo"></select></div>
-      <div class="field"><label for="prNombre">Nombre (opcional)</label><input id="prNombre" maxlength="40" placeholder="Ej.: Munitions Expert" autocomplete="off"></div>
+      <div class="field"><label for="prNombre">Nombre (opcional)</label><input id="prNombre" maxlength="40" placeholder="Ej.: Munitions Expert" autocomplete="off" list="prSug"><datalist id="prSug"></datalist></div>
       <div class="field"><label for="prCant">Cantidad</label><input id="prCant" type="number" min="1" max="999" value="1"></div>
       <button class="btn primary" id="prAgregar" type="button">Agregar</button>
     </div>
   </div>
+  <div class="pr-sec"><h4>Importar desde PDF o Excel</h4>
+    <p class="note" style="margin:0">Sube la factura (PDF) o una planilla (Excel o CSV). Antes de agregar, revisas y corriges cada fila.</p>
+    <div class="row"><label class="btn ghost" for="prArchivo" style="cursor:pointer">📄 Elegir archivo</label><input type="file" id="prArchivo" accept=".pdf,.xlsx,.xls,.csv" hidden><span class="msg" id="prImpMsg"></span></div>
+    <div id="prImport" hidden></div>
+  </div>
   <div class="pr-sec"><h4 id="prStockT">Stock</h4><div id="prStock"></div></div>
   <div class="pr-sec"><h4 id="prLogT">Entregados</h4><input id="prBuscar" placeholder="Buscar jugador o premio" autocomplete="off"><ul class="pr-log" id="prLog"></ul></div>
 </div></div>
+<div class="premios-tv" id="premiosTV" hidden aria-live="polite"></div>
 <div class="tv-bar"><button class="btn ghost" id="btnTvSorteo" type="button">Sorteo</button><button class="btn ghost tv-exit" id="btnTvExit" type="button">Salir de modo pantalla</button></div>
 <div class="wrap">
   <header class="top">
@@ -1403,14 +1446,15 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
         </div>
         <div class="wheel-actions">
           <div class="premio-ahora" id="premioAhora" hidden></div>
-          <div class="premio-pick adm" id="premioPick" hidden></div>
           <div class="spin-row"><button class="btn primary spin-btn" id="btnSpin" type="button">Girar la ruleta</button></div>
+          <button class="btn ghost" id="btnSinPremio" type="button" hidden>Girar sin premio</button>
           <span class="msg" id="spinMsg"></span>
         </div>
         <div class="winner-card" id="winnerCard" hidden aria-live="polite"></div>
       </div>
       <div class="sorteo-side">
         <div class="card"><h3>Quiénes entran a la ruleta</h3><p class="card-sub" id="filtSub"></p><div class="filt" id="filtBox"></div></div>
+        <div class="card" id="premiosCard" hidden><h3>🎁 Premios de este sorteo</h3><p class="card-sub" id="premiosCardSub"></p><ol class="cola-list" id="colaList"></ol><div class="premio-pick adm" id="premioPick" hidden></div></div>
         <div class="card"><h3>Ganadores</h3><ol class="win-list" id="winList"></ol></div>
         <div class="card"><h3 id="poolTitle">En la ruleta</h3><p class="card-sub adm">Toca la × para sacar a alguien del sorteo (por ejemplo, si ya se fue).</p><div class="chips" id="poolChips"></div></div>
         <div class="card" id="exclCard" hidden><h3 id="exclTitle">Quitados del sorteo</h3><div class="chips" id="exclChips"></div></div>
@@ -3787,7 +3831,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     document.querySelectorAll("#sorteoModo [data-smodo]").forEach(b => { b.setAttribute("aria-pressed", String((b.dataset.smodo === "final") === mf)); b.disabled = !!spinning || !!holding; });
     $("sorteoH").textContent = mf ? "Sorteo final de la liga" : "Sorteo de la jornada";
     $("sorteo").classList.toggle("final", mf);
-    if (mf){ $("premioPick").hidden = true; $("premioAhora").hidden = true; return renderSorteoFinal(); }
+    if (mf){ ["premioPick", "premioAhora", "premiosCard", "premiosTV", "btnSinPremio"].forEach(id => $(id).hidden = true); return renderSorteoFinal(); }
     const {pool, top, gan, st} = sorteoData();
     const sp = S && S.sorteo && S.sorteo.spin;
     if (sp && sp.id !== seenSpin && !spinning){
@@ -3822,7 +3866,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const falta = pintarPremioGiro();
     const canSpin = ADMUI() && !spinning && !holding && pool.length > 0 && !falta;
     $("btnSpin").hidden = !ADMUI(); $("btnSpin").disabled = !canSpin;
-    $("btnSpin").textContent = !pool.length ? "No quedan participantes" : falta ? "Elige qué se sortea" : "Girar la ruleta";
+    $("btnSpin").textContent = !pool.length ? "No quedan participantes" : falta ? "Agrega qué se sortea" : "Girar la ruleta";
+    $("btnSinPremio").hidden = !(falta && ADMUI() && pool.length && !spinning && !holding);
     if (!spinning){
       $("spinMsg").textContent = holding ? `¡${pname(holding.winner)}!` : ADMUI() ? "" : "El organizador gira la ruleta desde su equipo.";
       if (holding) drawWheel(holding.list, holding.winner); else drawWheel(pool);
@@ -3837,7 +3882,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       const fondo = urls.length ? `<div class="wc-art n${urls.length}" aria-hidden="true">${urls.map(u => `<span style="background-image:url('${u.replace(/'/g, "%27")}')"></span>`).join("")}</div>` : "";
       const clave = showWinner + "|" + cmd + "|" + urls.join(",") + "|" + premioDe(showWinner);
       if (wc.dataset.k !== clave){ wc.dataset.k = clave;
-        wc.innerHTML = `${fondo}<div class="wc-body"><div class="eyebrow">Ganador del sorteo · ${gan.indexOf(showWinner) + 1}°</div><div class="wn">${esc(pname(showWinner))}</div>${cmdLine(showWinner, true)}${premioDe(showWinner) ? `<div class="wc-premio">🎁 ${esc(premioDe(showWinner))}</div>` : ""}</div>`; }
+        wc.innerHTML = `${fondo}<div class="wc-body"><div class="eyebrow">Ganador del sorteo · ${gan.indexOf(showWinner) + 1}°</div><div class="wn">${esc(pname(showWinner))}</div>${cmdLine(showWinner, true)}${premioObj(showWinner) ? `<div class="wc-premio">${premioObj(showWinner).img ? `<img src="${esc(premioObj(showWinner).img)}" alt="">` : "🎁 "}<span>${esc(premioDe(showWinner))}</span></div>` : ""}</div>`; }
       wc.classList.toggle("con-arte", !!urls.length);
     } else if (!spinning) wc.hidden = true;
   }
@@ -3950,7 +3995,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   const premiadosClaves = () => new Set(entregados().map(g => g.clave).filter(Boolean));
   // Claves de los jugadores de hoy que ya ganaron algún premio (se guardan en el sorteo para que la ruleta se vea igual en todas las pantallas)
   const premiadosHoy = () => { const c = premiadosClaves(); return S ? S.players.map(p => claveNombre(p.name)).filter(k => c.has(k)) : []; };
-  const premioDe = id => { const p = S && S.sorteo && S.sorteo.premios && S.sorteo.premios[id]; return p ? p.txt : ""; };
+  const premioObj = id => (S && S.sorteo && S.sorteo.premios && S.sorteo.premios[id]) || null;
+  const premioDe = id => { const p = premioObj(id); return p ? p.txt : ""; };
   const nombreLigaActual = () => EV ? ((EVENTO && EVENTO.nombre) || "Evento especial") : BR3 ? "Bracket 3" : "Precon";
   const hoyISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const prVivo = () => M.mode === "live" && M.admin && M.db;
@@ -3966,50 +4012,92 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (prVivo()){ try { await M.db.doc("premios/" + id).delete(); } catch(e){ prErr = "No se pudo borrar." + errDetail(e); pintarPremios(); } }
     else prLocalGuardar();
   }
-  // Premio elegido para el próximo giro (null si se gira sin premio del stock)
-  const premioElegido = () => { const sel = S && S.sorteo && S.sorteo.premioSel; const it = sel && sel !== "ninguno" && PREMIOS[sel]; return it && (+it.cant || 0) > 0 ? Object.assign({id: sel}, it) : null; };
-  // Devuelve al stock los premios de esos ganadores y borra su registro
+  // Lista de premios del sorteo de hoy (S.sorteo.cola, pública: la ven todas las pantallas).
+  // Cada entrada {k, item (id del stock o null si es "otro"), txt, img, gan (ganador) , g (registro)}. Cada giro se lleva la primera pendiente.
+  const colaHoy = () => (S && S.sorteo && S.sorteo.cola) || [];
+  const premioElegido = () => colaHoy().find(c => !c.gan) || null;
+  const reservados = id => colaHoy().filter(c => !c.gan && c.item === id).length;
+  const imgPremio = it => it && it.img ? it.img : "";
+  // Imagen o ícono de un premio (los sobres no tienen carta: se dibuja un sobre)
+  const iconoPremio = (c, cls) => c && c.img ? `<img class="${cls}" src="${esc(c.img)}" alt="" loading="lazy">` : `<span class="${cls} pr-sobre${/foil/i.test(c && c.txt || "") ? " foil" : ""}" aria-hidden="true">${/carta/i.test(c && c.txt || "") ? "🃏" : "🎁"}</span>`;
+  // Devuelve al stock los premios de esos ganadores y borra su registro; la entrada vuelve a quedar por sortear
   function devolverPremios(ids){
     const prem = (S && S.sorteo && S.sorteo.premios) || {};
     ids.forEach(w => { const p = prem[w]; if (!p) return;
-      if (PREMIOS[p.item]) prGuardar(p.item, Object.assign({}, PREMIOS[p.item], {cant: (+PREMIOS[p.item].cant || 0) + 1}));
+      if (p.item && PREMIOS[p.item]) prGuardar(p.item, Object.assign({}, PREMIOS[p.item], {cant: (+PREMIOS[p.item].cant || 0) + 1}));
       if (p.g && PREMIOS[p.g]) prBorrar(p.g); });
+    return colaHoy().map(c => ids.includes(c.gan) ? Object.assign({}, c, {gan: null, g: null}) : c);
   }
-  // Selector "¿Qué se sortea?" sobre el botón de girar. Devuelve true si falta elegir.
+  // Panel de premios del sorteo: lista (todos la ven) + controles del organizador. Devuelve true si falta agregar qué se sortea.
   function pintarPremioGiro(){
-    const box = $("premioPick"), ah = $("premioAhora"); if (!box) return false;
-    const sel = S && S.sorteo && S.sorteo.premioSel;
-    const it = premioElegido();
-    const txt = it ? nombrePremio(it) : (S && S.sorteo && S.sorteo.premioTxt) || "";
-    ah.hidden = !(sel && sel !== "ninguno" && txt);
-    if (!ah.hidden) ah.innerHTML = `Se sortea: <b>🎁 ${esc(txt)}</b>`;
-    if (!ADMUI() || !premiosListos || !S || !S.players.length || S.phase === "inscripcion"){ box.hidden = true; return false; }
-    const hay = stockPremios().filter(x => (+x.cant || 0) > 0);
-    if (!hay.length && !sel){ box.hidden = true; return false; }   // sin stock cargado, la ruleta funciona como siempre
-    box.hidden = false; ah.hidden = true;   // el organizador ya ve el premio en el selector
-    const lock = !!spinning || !!holding;
-    const valor = it ? it.id : sel === "ninguno" ? "ninguno" : "";
-    const clave = [valor, lock, hay.map(x => x.id + x.cant).join()].join("|");
+    const box = $("premioPick"), ah = $("premioAhora"), card = $("premiosCard"), tv = $("premiosTV"); if (!box) return false;
+    // Mientras la ruleta gira, el premio en juego todavía no muestra a su ganador (el estado ya lo trae: no hay que adelantarlo)
+    const oculto = spinning ? spinning.winner : null;
+    const cola = colaHoy().map(c => c.gan && c.gan === oculto ? Object.assign({}, c, {gan: null, gira: true}) : c);
+    const sig = cola.find(c => !c.gan) || null, lock = !!spinning || !!holding;
+    const sinDatos = !S || !S.players.length || S.phase === "inscripcion";
+    // "Se sortea" bajo la ruleta (lo ven los jugadores; en pantalla va al costado, en grande)
+    ah.hidden = !sig || sinDatos;
+    if (!ah.hidden) ah.innerHTML = `Se sortea: <b>🎁 ${esc(sig.txt)}</b>`;
+    // Lista de premios de hoy
+    const fila = c => `<li class="${c.gan ? "dado" : c === sig ? "sig" : ""}">${iconoPremio(c, "pr-mini")}<span class="pr-txt"><b>${esc(c.txt)}</b><small>${c.gan ? "🏆 " + esc(pname(c.gan)) : c.gira ? "Girando…" : c === sig ? "Se sortea ahora" : "Por sortear"}</small></span>${ADMUI() && !c.gan && !lock ? `<button type="button" class="pr-quitar" data-colaq="${esc(c.k)}" aria-label="Quitar de la lista">×</button>` : ""}</li>`;
+    card.hidden = sinDatos || (!cola.length && !(ADMUI() && premiosListos));
+    if (!card.hidden){
+      const pend = cola.filter(c => !c.gan).length;
+      $("premiosCardSub").textContent = cola.length ? `${pend ? pend + " por sortear" : "Todos sorteados"} · ${cola.length - pend} entregados` : "Agrega lo que se va a sortear: cada giro se lleva el primero de la lista.";
+      $("colaList").innerHTML = cola.map(fila).join("");
+    }
+    // Modo pantalla: el premio que se sortea, grande a la derecha, y la lista con ganadores a la izquierda
+    const enTV = document.body.classList.contains("display") && !sinDatos && cola.length;
+    tv.hidden = !enTV;
+    if (enTV){
+      const clave = JSON.stringify([cola.map(c => [c.k, c.gan, !!c.gira]), sig && sig.k, lock]);
+      if (tv.dataset.k !== clave){ tv.dataset.k = clave;
+        tv.innerHTML = `<div class="ptv-lista"><h3>Premios de hoy</h3><ol>${cola.map(c => `<li class="${c.gan ? "dado" : c === sig ? "sig" : ""}">${iconoPremio(c, "pr-mini")}<span class="pr-txt"><b>${esc(c.txt)}</b><small>${c.gan ? "🏆 " + esc(pname(c.gan)) : c.gira ? "Girando…" : c === sig ? "Ahora" : "Por sortear"}</small></span></li>`).join("")}</ol></div>`
+          + (sig ? `<div class="ptv-ahora"><div class="eyebrow">Se sortea</div>${iconoPremio(sig, "ptv-img")}<b>${esc(sig.txt)}</b></div>` : ""); }
+    }
+    // Controles del organizador
+    if (!ADMUI() || !premiosListos || sinDatos){ box.hidden = true; return false; }
+    const hay = stockPremios().filter(x => (+x.cant || 0) - reservados(x.id) > 0);
+    box.hidden = false;
+    const clave = [lock, hay.map(x => x.id + ":" + ((+x.cant || 0) - reservados(x.id))).join()].join("|");
     if (box.dataset.k !== clave){ box.dataset.k = clave;
-      box.innerHTML = `<label for="premioSel">¿Qué se sortea?</label><select id="premioSel" ${lock ? "disabled" : ""}><option value="" ${valor ? "" : "selected"} disabled>Elige el premio…</option>${hay.map(x => `<option value="${esc(x.id)}" ${valor === x.id ? "selected" : ""}>${esc(nombrePremio(x))} (quedan ${+x.cant})</option>`).join("")}<option value="ninguno" ${valor === "ninguno" ? "selected" : ""}>Sin premio del stock</option></select>`; }
-    return !valor;
+      box.innerHTML = `<select id="colaItem" ${lock ? "disabled" : ""} aria-label="Premio para agregar"><option value="">Elige un premio del stock…</option>${hay.map(x => `<option value="${esc(x.id)}">${esc(nombrePremio(x))} (quedan ${(+x.cant || 0) - reservados(x.id)})</option>`).join("")}<option value="otro">Otro premio (escribirlo)…</option></select>
+        <input id="colaOtro" maxlength="40" placeholder="¿Qué se sortea?" hidden ${lock ? "disabled" : ""}>
+        <input id="colaCant" type="number" min="1" max="50" value="1" aria-label="Cantidad" ${lock ? "disabled" : ""}>
+        <button class="btn" id="colaAdd" type="button" ${lock ? "disabled" : ""}>Agregar</button>`; }
+    // Si hay stock y no queda nada por sortear en la lista, se pide agregar (o girar sin premio con el botón aparte)
+    const falta = !sig && hay.length > 0 && !(S.sorteo && S.sorteo.sinPremio);
+    return falta;
   }
-  document.addEventListener("change", e => {
-    if (e.target.id !== "premioSel" || !M.admin || !S || spinning || holding) return;
-    const v = e.target.value, it = PREMIOS[v];
-    S.sorteo = Object.assign({}, S.sorteo || {ganadores: []}, {premioSel: v, premioTxt: it ? nombrePremio(it) : "", premiados: premiadosHoy()});
-    e.target.blur(); commit();
+  document.addEventListener("change", e => { if (e.target.id === "colaItem"){ const o = $("colaOtro"); o.hidden = e.target.value !== "otro"; if (!o.hidden) o.focus(); } });
+  document.addEventListener("click", e => {
+    if (!M.admin || !S || spinning || holding) return;
+    if (e.target.id === "colaAdd"){
+      const v = $("colaItem").value, n = Math.max(1, Math.min(50, Math.floor(+$("colaCant").value || 1)));
+      let it = null, txt = "";
+      if (v === "otro"){ txt = $("colaOtro").value.trim().replace(/\s+/g, " "); if (!txt){ $("colaOtro").focus(); return; } }
+      else if (v && PREMIOS[v]){ it = Object.assign({id: v}, PREMIOS[v]); txt = nombrePremio(it);
+        const libres = (+it.cant || 0) - reservados(v); if (n > libres){ $("colaCant").value = libres; return; } }
+      else return;
+      const nuevas = Array.from({length: n}, (_, i) => ({k: "c" + Date.now().toString(36) + i, item: it ? it.id : null, txt, img: imgPremio(it), gan: null}));
+      S.sorteo = Object.assign({}, S.sorteo || {ganadores: []}, {cola: colaHoy().concat(nuevas), sinPremio: false, premiados: premiadosHoy()});
+      $("premioPick").dataset.k = ""; commit(); return;
+    }
+    const q = e.target.closest("[data-colaq]");
+    if (q){ S.sorteo = Object.assign({}, S.sorteo, {cola: colaHoy().filter(c => c.k !== q.dataset.colaq || c.gan)}); $("premioPick").dataset.k = ""; commit(); return; }
+    if (e.target.id === "btnSinPremio"){ S.sorteo = Object.assign({}, S.sorteo || {ganadores: []}, {sinPremio: true}); commit(); }
   });
-  // Anular un ganador (no estaba, error): sale de los ganadores, no vuelve a la ruleta y su premio vuelve al stock
+  // Anular un ganador (no estaba, error): sale de los ganadores, no vuelve a la ruleta y su premio vuelve al stock y a la lista
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-anular]"); if (!b || !M.admin || !S || spinning || holding) return;
     if (!b.classList.contains("seguro")){ b.classList.add("seguro"); b.textContent = "¿Seguro?"; setTimeout(() => { if (b.isConnected){ b.classList.remove("seguro"); b.textContent = "Anular"; } }, 3500); return; }
     const id = b.dataset.anular;
-    devolverPremios([id]);
+    const cola = devolverPremios([id]);
     const so = S.sorteo || {}, prem = Object.assign({}, so.premios || {}), mot = Object.assign({}, so.motivo || {});
     delete prem[id]; delete mot[id];
     if (showWinner === id) showWinner = null;
-    S.sorteo = Object.assign({}, so, {ganadores: (so.ganadores || []).filter(x => x !== id), excluidos: (so.excluidos || []).filter(x => x !== id).concat([id]), premios: prem, motivo: mot});
+    S.sorteo = Object.assign({}, so, {ganadores: (so.ganadores || []).filter(x => x !== id), excluidos: (so.excluidos || []).filter(x => x !== id).concat([id]), premios: prem, motivo: mot, cola});
     commit();
   });
   // Ventana de premios
@@ -4019,7 +4107,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (!$("prTipo").options.length) $("prTipo").innerHTML = Object.entries(TIPOS_PREMIO).map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
     const st = stockPremios(), tot = st.reduce((a, x) => a + (+x.cant || 0), 0);
     $("prStockT").textContent = `Stock (${tot})`;
-    $("prStock").innerHTML = st.length ? st.map(x => `<div class="pr-row${+x.cant > 0 ? "" : " agotado"}"><span class="pr-n"><b>${esc(x.nombre || TIPOS_PREMIO[x.tipo] || x.tipo)}</b><small>${x.nombre ? esc(TIPOS_PREMIO[x.tipo] || x.tipo) : ""}${+x.cant > 0 ? "" : (x.nombre ? " · " : "") + "agotado"}</small></span>
+    $("prStock").innerHTML = st.length ? st.map(x => `<div class="pr-row${+x.cant > 0 ? "" : " agotado"}">${iconoPremio({img: x.img, txt: nombrePremio(x)}, "pr-mini")}<span class="pr-n"><b>${esc(x.nombre || TIPOS_PREMIO[x.tipo] || x.tipo)}</b><small>${x.nombre ? esc(TIPOS_PREMIO[x.tipo] || x.tipo) : ""}${+x.cant > 0 ? "" : (x.nombre ? " · " : "") + "agotado"}</small></span>
       <span class="pr-cant"><button type="button" data-prmas="${esc(x.id)}" data-d="-1" aria-label="Quitar uno">−</button><b>${+x.cant || 0}</b><button type="button" data-prmas="${esc(x.id)}" data-d="1" aria-label="Agregar uno">+</button></span>
       <button type="button" class="pr-del" data-prdel="${esc(x.id)}" aria-label="Borrar del stock" title="Borrar del stock">🗑</button></div>`).join("") : `<p class="pr-vacio">Todavía no hay premios cargados.</p>`;
     const q = fold($("prBuscar").value || "").trim(), log = entregados();
@@ -4041,8 +4129,134 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (cant < 1){ prErr = "Pon una cantidad de 1 o más."; pintarPremios(); return; }
     const ya = stockPremios().find(x => x.tipo === tipo && fold(x.nombre || "").trim() === fold(nombre).trim());
     if (ya) prGuardar(ya.id, Object.assign({}, PREMIOS[ya.id], {cant: (+ya.cant || 0) + cant}));
-    else prGuardar("i:" + Date.now().toString(36), {tipo, nombre, cant, creado: Date.now()});
+    else { const id = "i:" + Date.now().toString(36); prGuardar(id, {tipo, nombre, cant, creado: Date.now()}); ponerImagen(id); }
     prErr = ""; $("prNombre").value = ""; $("prCant").value = 1; pintarPremios(); if (view === "sorteo") renderSorteo();
+  });
+  // Imagen de la carta promo (Scryfall: la impresión promo más reciente con ese nombre; si no hay, la carta normal)
+  async function imagenCarta(nombre){
+    const img = c => c && ((c.image_uris && c.image_uris.normal) || (c.card_faces && c.card_faces[0] && c.card_faces[0].image_uris && c.card_faces[0].image_uris.normal)) || "";
+    try {
+      const j = await getJSON("https://api.scryfall.com/cards/search?unique=prints&order=released&dir=desc&q=" + encodeURIComponent(`!"${nombre}" is:promo`));
+      if (j && j.data && j.data.length) return img(j.data[0]);
+    } catch(e){}
+    try { const c = await getJSON("https://api.scryfall.com/cards/named?fuzzy=" + encodeURIComponent(nombre)); if (c && c.name) return img(c); } catch(e){}
+    return "";
+  }
+  async function ponerImagen(id){
+    const x = PREMIOS[id]; if (!x || x.tipo !== "carta" || !x.nombre || x.img) return;
+    const u = await imagenCarta(x.nombre); if (!u || !PREMIOS[id]) return;
+    await prGuardar(id, Object.assign({}, PREMIOS[id], {img: u})); pintarPremios();
+  }
+  // Sugerencias de nombres de cartas mientras se escribe (solo para "Carta promo")
+  let sugT = 0;
+  $("prNombre").addEventListener("input", () => {
+    clearTimeout(sugT); const q = $("prNombre").value.trim();
+    if ($("prTipo").value !== "carta" || q.length < 3) return;
+    sugT = setTimeout(async () => { try { const j = await getJSON("https://api.scryfall.com/cards/autocomplete?q=" + encodeURIComponent(q)); if (j && j.data) $("prSug").innerHTML = j.data.slice(0, 12).map(n => `<option value="${esc(n)}">`).join(""); } catch(e){} }, 250);
+  });
+  /* ---------- Importar premios desde la factura (PDF) o una planilla (Excel/CSV) ---------- */
+  const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+  const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+  const cargarScript = src => new Promise((ok, mal) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = () => mal(new Error("no se pudo cargar " + src)); document.head.appendChild(t); });
+  // Tipo de premio según el texto ("foil", "sobre promo", "sobre/booster", o carta)
+  function tipoDeTexto(t){
+    const f = fold(t || "");
+    if (/sobre promo foil|promo foil|foil/.test(f) && /sobre|booster|pack/.test(f)) return "sobreFoil";
+    if (/sobre promo|promo pack|promo booster/.test(f)) return "sobrePromo";
+    if (/sobre|booster|pack\b/.test(f) && !/paquete con/.test(f)) return "sobre";
+    return "carta";
+  }
+  // Líneas de texto del PDF, en orden de lectura
+  async function lineasPDF(buf){
+    const pdfjs = await import(PDFJS + "pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs";
+    const doc = await pdfjs.getDocument({data: new Uint8Array(buf)}).promise, out = [];
+    for (let p = 1; p <= doc.numPages; p++){
+      const tc = await (await doc.getPage(p)).getTextContent(), filas = [];
+      tc.items.forEach(it => { if (!it.str || !it.str.trim()) return; const y = it.transform[5]; let f = filas.find(r => Math.abs(r.y - y) <= 2.5); if (!f){ f = {y, its: []}; filas.push(f); } f.its.push({x: it.transform[4], s: it.str}); });
+      filas.sort((a, b) => b.y - a.y).forEach(f => out.push(f.its.sort((a, b) => a.x - b.x).map(i => i.s.trim()).join(" ")));
+    }
+    return out;
+  }
+  const MESES_EN = "January|February|March|April|May|June|July|August|September|October|November|December";
+  // Factura tipo Devir: cada producto empieza con "<bin> <cantidad> <descripción> <fecha> …" y la descripción puede seguir en las líneas de abajo
+  function filasFactura(lineas){
+    const ini = new RegExp(`^(\\S+)\\s+(\\d{1,4})\\s+(.+?)\\s+(?:(?:${MESES_EN})\\s+\\d{1,2},\\s+\\d{4}|[A-Z]\\d{6,})`);
+    const corte = /^(FedEx|INCOTERM|Page \d|\*\*\*|Bin\s+Qty|Total|E-mail)/i;
+    const items = []; let cur = null;
+    lineas.forEach(l => {
+      const m = ini.exec(l);
+      if (m){ cur = {qty: +m[2], desc: m[3]}; items.push(cur); return; }
+      if (!cur || corte.test(l) || l.length > 70){ if (cur && corte.test(l)) cur = null; return; }
+      cur.desc += " " + l;
+    });
+    return items.map(it => {
+      const d = it.desc.replace(/\s+/g, " ").trim();
+      const q = /["“”]([^"“”]+)["“”]/.exec(d), pk = /Paquete con (\d+)(\s+cartas)?/i.exec(d);
+      const porPaquete = pk ? +pk[1] : 1;
+      const limpio = d.replace(/^Magic(:)? the Gathering\s*/i, "").replace(/\(Paquete con[^)]*\)/i, "").replace(/-\s*(ENGLISH|EN|SPANISH|ES)\b/i, "").replace(/\s+/g, " ").trim();
+      const tipo = q ? "carta" : tipoDeTexto(d);
+      // Se marcan para agregar: cartas con nombre (entre comillas) y sobres. Lo demás (pósters, cubos, kits) queda sin marcar.
+      const incluir = !!q || tipo !== "carta";
+      return {incluir, tipo, nombre: q ? q[1].trim() : limpio, cant: it.qty * porPaquete, origen: `${it.qty} × ${d}`};
+    });
+  }
+  // Planilla: busca columnas de tipo, nombre y cantidad por el encabezado; si no hay, adivina
+  function filasPlanilla(rows){
+    rows = rows.filter(r => r && r.some(c => String(c == null ? "" : c).trim()));
+    if (!rows.length) return [];
+    const h = rows[0].map(c => fold(String(c || "")));
+    let iT = h.findIndex(c => /tipo|categ/.test(c)), iN = h.findIndex(c => /nombre|carta|descrip|producto|premio|item/.test(c)), iC = h.findIndex(c => /cant|qty|stock|unid/.test(c));
+    let datos = rows;
+    if (iN >= 0 || iC >= 0) datos = rows.slice(1);
+    else { const r = rows[0]; iC = r.findIndex(c => /^\d+$/.test(String(c).trim())); iN = r.findIndex((c, i) => i !== iC && String(c).trim() && !/^\d+$/.test(String(c).trim())); }
+    return datos.map(r => {
+      const nombre = String(iN >= 0 ? r[iN] || "" : "").trim(), cant = Math.floor(+String(iC >= 0 ? r[iC] : 1).replace(/[^\d.]/g, "") || 0);
+      const tt = iT >= 0 ? String(r[iT] || "") : nombre;
+      const tipo = Object.keys(TIPOS_PREMIO).find(k => fold(TIPOS_PREMIO[k]) === fold(tt).trim()) || tipoDeTexto(tt);
+      return {incluir: !!nombre && cant > 0, tipo, nombre, cant: Math.max(cant, 0), origen: r.filter(c => c != null && String(c).trim()).join(" · ")};
+    }).filter(x => x.nombre || x.cant);
+  }
+  let IMP = [];
+  function pintarImport(){
+    const box = $("prImport"); box.hidden = !IMP.length; if (!IMP.length){ box.innerHTML = ""; return; }
+    const n = IMP.filter(x => x.incluir).length;
+    box.innerHTML = `<div class="pr-imp">${IMP.map((x, i) => `<div class="pr-imp-r${x.incluir ? "" : " off"}"><input type="checkbox" data-imp="${i}" data-c="incluir" ${x.incluir ? "checked" : ""} aria-label="Agregar esta fila">
+      <select data-imp="${i}" data-c="tipo">${Object.entries(TIPOS_PREMIO).map(([k, t]) => `<option value="${k}" ${x.tipo === k ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <input class="imp-n" data-imp="${i}" data-c="nombre" value="${esc(x.nombre)}" maxlength="40" aria-label="Nombre">
+      <input type="number" min="0" max="999" data-imp="${i}" data-c="cant" value="${x.cant}" aria-label="Cantidad">
+      <small>${esc(x.origen || "")}</small></div>`).join("")}</div>
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="prImpOk" type="button" ${n ? "" : "disabled"}>Agregar ${n} al stock</button><button class="btn ghost" id="prImpNo" type="button">Cancelar</button></div>`;
+  }
+  $("prArchivo").addEventListener("change", async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    $("prImpMsg").textContent = "Leyendo " + f.name + "…"; IMP = []; pintarImport();
+    try {
+      const buf = await f.arrayBuffer();
+      if (/\.pdf$/i.test(f.name)) IMP = filasFactura(await lineasPDF(buf));
+      else { await cargarScript(XLSX_URL); const wb = XLSX.read(buf, {type: "array"}); IMP = filasPlanilla(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, raw: false})); }
+      $("prImpMsg").textContent = IMP.length ? `${IMP.length} filas encontradas. Revisa tipo, nombre y cantidad, y marca las que van al stock.` : "No encontré productos en ese archivo. Puedes ingresarlos a mano.";
+    } catch(err){ $("prImpMsg").textContent = "No pude leer el archivo (" + (err.message || err) + "). Puedes ingresarlos a mano."; }
+    pintarImport();
+  });
+  $("prImport").addEventListener("input", e => {
+    const t = e.target.closest("[data-imp]"); if (!t) return; const x = IMP[+t.dataset.imp], c = t.dataset.c;
+    x[c] = c === "incluir" ? t.checked : c === "cant" ? Math.max(0, Math.floor(+t.value || 0)) : t.value;
+    if (c === "incluir"){ t.closest(".pr-imp-r").classList.toggle("off", !t.checked); const b = $("prImpOk"), n = IMP.filter(y => y.incluir).length; b.disabled = !n; b.textContent = `Agregar ${n} al stock`; }
+  });
+  $("prImport").addEventListener("change", e => { if (e.target.dataset && e.target.dataset.c === "tipo") IMP[+e.target.dataset.imp].tipo = e.target.value; });
+  $("prImport").addEventListener("click", e => {
+    if (e.target.id === "prImpNo"){ IMP = []; $("prImpMsg").textContent = ""; pintarImport(); return; }
+    if (e.target.id !== "prImpOk") return;
+    let k = 0, total = 0;
+    IMP.filter(x => x.incluir && x.cant > 0).forEach(x => {
+      const nombre = String(x.nombre || "").trim().replace(/\s+/g, " ").slice(0, 40);
+      const ya = stockPremios().find(y => y.tipo === x.tipo && fold(y.nombre || "").trim() === fold(nombre).trim());
+      if (ya) prGuardar(ya.id, Object.assign({}, PREMIOS[ya.id], {cant: (+ya.cant || 0) + x.cant}));
+      else { const id = "i:" + Date.now().toString(36) + (k++); prGuardar(id, {tipo: x.tipo, nombre, cant: x.cant, creado: Date.now()}); ponerImagen(id); }
+      total += x.cant;
+    });
+    $("prImpMsg").textContent = `Listo: se agregaron ${total} premios al stock.`; IMP = []; pintarImport(); pintarPremios(); if (view === "sorteo") renderSorteo();
   });
   $("prStock").addEventListener("click", e => {
     const m = e.target.closest("[data-prmas]"), d = e.target.closest("[data-prdel]");
@@ -4061,16 +4275,19 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const motivo = Object.assign({}, (S.sorteo && S.sorteo.motivo) || {}, {[winner]: activos.length ? activos.map(x => x.t).join(" · ") : "Sorteo general"});
     const spinId = "s" + Date.now().toString(36);
     const premios = Object.assign({}, (S.sorteo && S.sorteo.premios) || {});
-    const it = premioElegido();
-    if (it){
+    let cola = colaHoy();
+    const c = premioElegido();
+    if (c){
+      const it = c.item && PREMIOS[c.item] ? Object.assign({id: c.item}, PREMIOS[c.item]) : null;
       const gid = "g:" + Date.now().toString(36) + rnd[2].toString(36).slice(0, 4);
-      premios[winner] = {g: gid, item: it.id, txt: nombrePremio(it)};
-      prGuardar(it.id, Object.assign({}, PREMIOS[it.id], {cant: Math.max(0, (+PREMIOS[it.id].cant || 0) - 1)}));
+      premios[winner] = {g: gid, item: it ? it.id : null, txt: c.txt, img: c.img || ""};
+      if (it) prGuardar(it.id, Object.assign({}, PREMIOS[it.id], {cant: Math.max(0, (+PREMIOS[it.id].cant || 0) - 1)}));
       prGuardar(gid, {at: Date.now(), fecha: S.fecha || hoyISO(), liga: LIGA, ligaNom: nombreLigaActual(), jugador: pname(winner), clave: claveNombre(pname(winner)),
-        item: it.id, tipo: it.tipo, nombre: it.nombre || "", spin: spinId});
+        item: it ? it.id : null, tipo: it ? it.tipo : "otro", nombre: it ? (it.nombre || "") : c.txt, img: c.img || "", spin: spinId});
+      cola = cola.map(x => x.k === c.k ? Object.assign({}, x, {gan: winner, g: gid}) : x);
     }
     // Se conserva lo demás del sorteo (por ejemplo, los que se sacaron de la ruleta)
-    S.sorteo = Object.assign({}, S.sorteo || {}, {ganadores: gan.concat([winner]), filtros: f, motivo, premios, premiados: premiadosHoy(), spin: {id: spinId, winner, list: pool, at: Date.now(), j: rnd[1] / 4294967296,
+    S.sorteo = Object.assign({}, S.sorteo || {}, {ganadores: gan.concat([winner]), filtros: f, motivo, premios, cola, sinPremio: false, premiados: premiadosHoy(), spin: {id: spinId, winner, list: pool, at: Date.now(), j: rnd[1] / 4294967296,
       ov: 0}});
     commit();
   }
@@ -4087,7 +4304,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
 
   $("btnResetSorteo").addEventListener("click", () => $("confirmReset").hidden = false);
   $("btnResetNo").addEventListener("click", () => $("confirmReset").hidden = true);
-  $("btnResetYes").addEventListener("click", () => { $("confirmReset").hidden = true; showWinner = null; if (S){ if (modoFinal()) S.sorteoFinal = Object.assign({}, S.sorteoFinal || {}, {ganadores: [], spin: null}); else { devolverPremios(Object.keys((S.sorteo && S.sorteo.premios) || {})); S.sorteo = {ganadores: [], excluidos: [], filtros: sorteoFiltros(), premiados: premiadosHoy()}; } commit(); } });
+  $("btnResetYes").addEventListener("click", () => { $("confirmReset").hidden = true; showWinner = null; if (S){ if (modoFinal()) S.sorteoFinal = Object.assign({}, S.sorteoFinal || {}, {ganadores: [], spin: null}); else { const cola = devolverPremios(Object.keys((S.sorteo && S.sorteo.premios) || {})); S.sorteo = {ganadores: [], excluidos: [], filtros: sorteoFiltros(), premiados: premiadosHoy(), cola}; } commit(); } });
   // Quitar o devolver participantes
   document.getElementById("sorteo").addEventListener("click", e => {
     const x = e.target.closest("[data-excl],[data-incl]"); if (!x || !M.admin || !S || spinning || holding) return;
