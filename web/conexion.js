@@ -563,6 +563,7 @@ a.btn{color:inherit;text-decoration:none;display:inline-flex;align-items:center}
     votos:         {key:"user_id", shape:"data"},
     inscripciones: {key:"user_id", shape:"data"},
     contactos:     {key:"id",      shape:"data"},   // correos de jugadores: solo organizadores
+    premios:       {key:"id",      shape:"data"},   // stock de promos y premios entregados: solo organizadores
     sanciones:     {key:"id",      shape:"data", scoped:true},   // warnings y restas que pone el juez
     perfil_publico:{key:"user_id", shape:"data"},                 // apodo y foto de perfil (los ve todos)
     jueces:        {key:"user_id", shape:"fila"},                 // quiénes son jueces (para el marco en su foto)

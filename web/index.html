@@ -906,7 +906,7 @@ body.display #sorteo .winner-card.con-arte{min-height:360px}
 .ban-toast .ham{font-size:44px;display:block;animation:ham .5s ease-in-out 3}
 @keyframes ham{0%,100%{transform:rotate(0)}50%{transform:rotate(-35deg)}}
 @media (prefers-reduced-motion:reduce){.ban-toast .ham{animation:none}}
-.win-list li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
+.win-list li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
 .win-list .pos-n{font-family:var(--f-num);font-size:18px;color:var(--gold);text-align:center}
 .win-list.toplist .pos-n{color:var(--muted)}
 .tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
@@ -946,6 +946,39 @@ body.liga-ev .tab[data-view="stats"],body.liga-ev .tab[data-view="salon"],body.l
 .ls-opt b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ev-back{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 .ev-back[hidden]{display:none}
+/* Premios (solo organizador): stock de promos y registro de entregados */
+.ev-card.pr-card{width:min(100%,680px)}
+.pr-sec{display:flex;flex-direction:column;gap:8px}
+.pr-sec h4{margin:4px 0 0;font-family:var(--f-display);text-transform:uppercase;letter-spacing:.04em;font-size:15px;color:var(--gold)}
+.pr-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
+.pr-row.agotado{opacity:.55}
+.pr-row .pr-n{min-width:0}
+.pr-row .pr-n b{display:block;overflow-wrap:anywhere}
+.pr-row .pr-n small{color:var(--muted);font-size:12px}
+.pr-cant{display:flex;align-items:center;gap:6px}
+.pr-cant b{font-family:var(--f-num);font-size:20px;min-width:34px;text-align:center;color:var(--gold)}
+.pr-cant button,.pr-del{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:17px;line-height:1;cursor:pointer}
+.pr-del{color:var(--muted)}
+.pr-del.seguro{width:auto;padding:0 10px;font-size:13px;color:#fff;background:var(--red);border-color:var(--red)}
+.pr-add{display:grid;grid-template-columns:minmax(120px,1fr) minmax(140px,1.4fr) 90px auto;gap:8px;align-items:end}
+@media (max-width:560px){.pr-add{grid-template-columns:1fr 1fr}.pr-add .btn{grid-column:1/-1}}
+.pr-add .field{min-width:0}
+.pr-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.pr-log li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;padding:7px 10px;border-radius:10px;background:var(--surface-2);font-size:14px}
+.pr-log li span{color:var(--muted);font-family:var(--f-num)}
+.pr-log li small{display:block;color:var(--muted)}
+.pr-vacio{color:var(--muted);font-size:14px;margin:0}
+/* Premio del giro en la ruleta */
+.premio-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+.premio-pick label{font-weight:700;font-size:14px}
+.premio-pick select{max-width:100%;min-width:220px}
+.premio-ahora{font-size:15px;text-align:center;color:var(--muted)}
+.premio-ahora b{color:var(--gold)}
+body.display #sorteo .premio-ahora{font-size:clamp(18px,2vw,26px)}
+body.display .premio-pick{display:none}
+.winner-card .wc-premio{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;background:rgba(233,180,76,.18);border:1px solid var(--gold);color:var(--gold);font-weight:700}
+.win-list .anular{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer;margin-left:6px}
+.win-list .anular.seguro{background:var(--red);border-color:var(--red);color:#fff}
 .ev-card{width:min(100%,460px);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .ev-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .ev-h h3{margin:0}
@@ -1185,9 +1218,24 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     <div class="field"><label for="evMin">Minutos por ronda</label><input type="number" id="evMin" min="10" max="180" value="60"></div>
     <div class="field"><label for="evRondas">Cantidad de rondas</label><input type="number" id="evRondas" min="1" max="8" value="3"></div>
   </div>
-  <p class="note" style="margin:0">Se juega como la liga (mesas, reportes desde el celular, reloj y standing), pero <b>solo cuentan las victorias</b>. En Draft y Prerelease las mesas son de 1 vs 1 (si son impares, uno queda con bye y gana la ronda) y no se declara comandante. Mientras esté habilitado, a los jugadores les aparece junto a Precon y Bracket 3 y se inscriben con su cuenta. Hay un evento a la vez: crear uno nuevo reemplaza al anterior.</p>
+  <p class="note" style="margin:0">Se juega como la liga (mesas, reportes desde el celular, reloj y standing). En Commander casual <b>solo cuentan las victorias</b>; Commander Party es <b>solo con mazos precon</b> y usa el puntaje de la Liga Precon. En Draft y Prerelease las mesas son de 1 vs 1 (si son impares, uno queda con bye y gana la ronda) y no se declara comandante. Mientras esté habilitado, a los jugadores les aparece junto a Precon y Bracket 3 y se inscriben con su cuenta. Hay un evento a la vez: crear uno nuevo reemplaza al anterior.</p>
   <span class="err" id="evErr"></span>
   <div class="row"><button class="btn primary" id="evCrear" type="button">Crear y habilitar</button><button class="btn ghost" id="evIr" type="button" hidden>Ir al evento</button><button class="btn ghost" id="evOff" type="button" hidden>Deshabilitar evento</button></div>
+</div></div>
+<div class="ev-back" id="prBack" hidden><div class="ev-card pr-card" role="dialog" aria-modal="true" aria-labelledby="prTit">
+  <div class="ev-h"><h3 id="prTit">🎁 Premios</h3><button class="acc-x" type="button" id="prX" aria-label="Cerrar">×</button></div>
+  <p class="note" style="margin:0">Solo lo ven los organizadores. Al sortear, eliges el premio antes de girar: el stock baja solo y queda anotado quién lo ganó.</p>
+  <p class="err" id="prErr" style="margin:0"></p>
+  <div class="pr-sec"><h4>Agregar al stock</h4>
+    <div class="pr-add">
+      <div class="field"><label for="prTipo">Tipo</label><select id="prTipo"></select></div>
+      <div class="field"><label for="prNombre">Nombre (opcional)</label><input id="prNombre" maxlength="40" placeholder="Ej.: Munitions Expert" autocomplete="off"></div>
+      <div class="field"><label for="prCant">Cantidad</label><input id="prCant" type="number" min="1" max="999" value="1"></div>
+      <button class="btn primary" id="prAgregar" type="button">Agregar</button>
+    </div>
+  </div>
+  <div class="pr-sec"><h4 id="prStockT">Stock</h4><div id="prStock"></div></div>
+  <div class="pr-sec"><h4 id="prLogT">Entregados</h4><input id="prBuscar" placeholder="Buscar jugador o premio" autocomplete="off"><ul class="pr-log" id="prLog"></ul></div>
 </div></div>
 <div class="tv-bar"><button class="btn ghost" id="btnTvSorteo" type="button">Sorteo</button><button class="btn ghost tv-exit" id="btnTvExit" type="button">Salir de modo pantalla</button></div>
 <div class="wrap">
@@ -1226,6 +1274,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       <button class="btn ghost" id="btnDisplay" type="button">Modo pantalla</button>
       <button class="btn ghost dev-btn" id="btnTest" type="button" hidden>Iniciar liga de testeo</button>
       <button class="btn ghost adm" id="btnEvento" type="button">🎉 Evento especial</button>
+      <button class="btn ghost adm" id="btnPremios" type="button">🎁 Premios</button>
     </div>
   </header>
   <div class="ev-aviso" id="evAviso" hidden></div>
@@ -1353,6 +1402,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
           <div class="hub" aria-hidden="true"><img src="logo-256.png" alt=""></div>
         </div>
         <div class="wheel-actions">
+          <div class="premio-ahora" id="premioAhora" hidden></div>
+          <div class="premio-pick adm" id="premioPick" hidden></div>
           <div class="spin-row"><button class="btn primary spin-btn" id="btnSpin" type="button">Girar la ruleta</button></div>
           <span class="msg" id="spinMsg"></span>
         </div>
@@ -1366,7 +1417,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
         <div class="card adm" id="noSorteoCard"></div>
         <div class="ban-wrap" hidden style="display:none"><button class="btn ghost" id="btnBan" type="button" aria-expanded="false">BAN</button><div class="ban-box" id="banBox" hidden></div></div>
         <div class="row adm"><button class="btn ghost" id="btnResetSorteo" type="button">Reiniciar sorteo</button>
-          <span class="confirm" id="confirmReset" hidden><span>Se borran los ganadores y vuelven todos a la ruleta.</span><button class="btn primary" id="btnResetYes" type="button">Sí, reiniciar</button><button class="btn" id="btnResetNo" type="button">Cancelar</button></span></div>
+          <span class="confirm" id="confirmReset" hidden><span>Se borran los ganadores, sus premios vuelven al stock y vuelven todos a la ruleta.</span><button class="btn primary" id="btnResetYes" type="button">Sí, reiniciar</button><button class="btn" id="btnResetNo" type="button">Cancelar</button></span></div>
       </div>
     </div>
   </section>
@@ -3299,7 +3350,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     {k:"sinWarn", g:"sacar", t:"Quienes tienen warnings hoy", d:"Aunque todavía no les resten puntos"},
     {k:"sinDrop", g:"sacar", t:"Quienes se retiraron antes de terminar", d:"Jugadores con drop en esta fecha"},
     {k:"cero", g:"solo", t:"Los que hicieron 0 puntos hoy", d:"Premio de consuelo"},
-    {k:"nuevos", g:"solo", t:"Los que juegan su primera fecha", d:"No aparecen en ninguna fecha anterior"}
+    {k:"nuevos", g:"solo", t:"Los que juegan su primera fecha", d:"No aparecen en ninguna fecha anterior"},
+    {k:"sinPremio", g:"solo", t:"Los que nunca han ganado un premio", d:"Según el registro de premios (todas las ligas)"}
   ];
   // Lista fija: personas que nunca entran a la ruleta (organizadores, juez, socios…). Se guarda en el calendario de la liga.
   const noSorteo = () => ((CAL && CAL.noSorteo) || []);
@@ -3333,6 +3385,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const otras = Object.values(hist).filter(e => e && e.fecha && e.id !== S.archivedId && !e.ejemplo);
     const key = id => fold(pname(id)).trim();
     const vistos = new Set(), ganMes = new Set(), premioMes = new Set(), negMes = new Set();
+    // Quiénes ya ganaron un premio: el organizador lo sabe por el registro; los demás, por la lista que él deja en el sorteo
+    const premiados = premiosListos ? premiadosClaves() : new Set((S.sorteo && S.sorteo.premiados) || []);
     otras.forEach(e => {
       (e.jugadores || []).forEach(j => { const k = fold(j.nombre).trim(); vistos.add(k); if (mesDe(e) === ym && j.w > 0) ganMes.add(k); if (mesDe(e) === ym && (j.neg > 0 || j.adj < 0)) negMes.add(k); });
       if (mesDe(e) === ym) (e.sorteo || []).forEach(n => premioMes.add(fold(n).trim()));
@@ -3345,7 +3399,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       sinPremioMes: id => !premioMes.has(key(id)),
       sinWarn: id => !((S.warnings || {})[id] > 0),
       sinDrop: id => !isDrop(id),
-      sinNegMes: id => !negMes.has(key(id)) && !(byId[id] && byId[id].neg > 0)
+      sinNegMes: id => !negMes.has(key(id)) && !(byId[id] && byId[id].neg > 0),
+      sinPremio: id => !premiados.has(key(id))
     };
     const activos = FILTROS.filter(x => f[x.k]);
     const excl = (S.sorteo && S.sorteo.excluidos) || [];
@@ -3732,7 +3787,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     document.querySelectorAll("#sorteoModo [data-smodo]").forEach(b => { b.setAttribute("aria-pressed", String((b.dataset.smodo === "final") === mf)); b.disabled = !!spinning || !!holding; });
     $("sorteoH").textContent = mf ? "Sorteo final de la liga" : "Sorteo de la jornada";
     $("sorteo").classList.toggle("final", mf);
-    if (mf) return renderSorteoFinal();
+    if (mf){ $("premioPick").hidden = true; $("premioAhora").hidden = true; return renderSorteoFinal(); }
     const {pool, top, gan, st} = sorteoData();
     const sp = S && S.sorteo && S.sorteo.spin;
     if (sp && sp.id !== seenSpin && !spinning){
@@ -3751,7 +3806,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (!typing($("filtBox"))) $("filtBox").innerHTML = S && S.players.length && S.phase !== "inscripcion" ? `<div class="filt-g"><b class="filt-t">Sacar de la ruleta a…</b>${FILTROS.filter(x => x.g === "sacar").map(filtro).join("")}</div><div class="filt-g"><b class="filt-t">Que participen solo…</b>${FILTROS.filter(x => x.g === "solo").map(filtro).join("")}</div>` : "";
     renderNoSorteo();
     const why = (S && S.sorteo && S.sorteo.motivo) || {};
-    $("winList").innerHTML = shownGan.length ? shownGan.map((id, i) => `<li><span class="pos-n">${i + 1}°</span><span class="nm-wrap"><span class="nm">${esc(pname(id))}</span><span class="why">${esc(why[id] || "Sorteo general")}</span></span></li>`).join("") : '<li style="display:block;color:var(--muted)">Todavía no hay ganadores.</li>';
+    const prem = (S && S.sorteo && S.sorteo.premios) || {};
+    $("winList").innerHTML = shownGan.length ? shownGan.map((id, i) => `<li><span class="pos-n">${i + 1}°</span><span class="nm-wrap"><span class="nm">${esc(pname(id))}</span><span class="why">${esc(why[id] || "Sorteo general")}${prem[id] ? ` · 🎁 ${esc(prem[id].txt)}` : ""}</span></span>${ADMUI() && !spinning && !holding ? `<button type="button" class="anular" data-anular="${esc(id)}" title="No estaba o no corresponde: sale de los ganadores${prem[id] ? " y el premio vuelve al stock" : ""}">Anular</button>` : "<span></span>"}</li>`).join("") : '<li style="display:block;color:var(--muted)">Todavía no hay ganadores.</li>';
     const poolShown = spinning ? spinning.list : holding ? holding.list : pool;
     $("poolTitle").textContent = `En la ruleta (${poolShown.length})`;
     const canEdit = ADMUI() && !spinning && !holding;
@@ -3763,9 +3819,10 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const done = S && S.rounds && S.rounds.length === S.cfg.rounds && roundComplete();
     if ($("topNote")) $("topNote").textContent = done ? "Según el standing final de la jornada." : "Según el standing actual: puede cambiar hasta que termine la última ronda.";
     if ($("topList")) $("topList").innerHTML = top.map((id, i) => `<li><span class="pos-n">${i + 1}°</span><span class="nm-wrap"><span class="nm">${esc(pname(id))}</span><span class="cmd">${st[i].pts} pts</span></span></li>`).join("") || '<li style="display:block;color:var(--muted)">Sin standing todavía.</li>';
-    const canSpin = ADMUI() && !spinning && !holding && pool.length > 0;
+    const falta = pintarPremioGiro();
+    const canSpin = ADMUI() && !spinning && !holding && pool.length > 0 && !falta;
     $("btnSpin").hidden = !ADMUI(); $("btnSpin").disabled = !canSpin;
-    $("btnSpin").textContent = pool.length ? "Girar la ruleta" : "No quedan participantes";
+    $("btnSpin").textContent = !pool.length ? "No quedan participantes" : falta ? "Elige qué se sortea" : "Girar la ruleta";
     if (!spinning){
       $("spinMsg").textContent = holding ? `¡${pname(holding.winner)}!` : ADMUI() ? "" : "El organizador gira la ruleta desde su equipo.";
       if (holding) drawWheel(holding.list, holding.winner); else drawWheel(pool);
@@ -3778,9 +3835,9 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       const arts = cmd ? cmd.split(" + ").map(n => n.split(" // ")[0].trim()).filter(Boolean).slice(0, 2) : [];
       const urls = arts.map(artUrl).filter(Boolean);
       const fondo = urls.length ? `<div class="wc-art n${urls.length}" aria-hidden="true">${urls.map(u => `<span style="background-image:url('${u.replace(/'/g, "%27")}')"></span>`).join("")}</div>` : "";
-      const clave = showWinner + "|" + cmd + "|" + urls.join(",");
+      const clave = showWinner + "|" + cmd + "|" + urls.join(",") + "|" + premioDe(showWinner);
       if (wc.dataset.k !== clave){ wc.dataset.k = clave;
-        wc.innerHTML = `${fondo}<div class="wc-body"><div class="eyebrow">Ganador del sorteo · ${gan.indexOf(showWinner) + 1}°</div><div class="wn">${esc(pname(showWinner))}</div>${cmdLine(showWinner, true)}</div>`; }
+        wc.innerHTML = `${fondo}<div class="wc-body"><div class="eyebrow">Ganador del sorteo · ${gan.indexOf(showWinner) + 1}°</div><div class="wn">${esc(pname(showWinner))}</div>${cmdLine(showWinner, true)}${premioDe(showWinner) ? `<div class="wc-premio">🎁 ${esc(premioDe(showWinner))}</div>` : ""}</div>`; }
       wc.classList.toggle("con-arte", !!urls.length);
     } else if (!spinning) wc.hidden = true;
   }
@@ -3881,14 +3938,139 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (rv && M.admin && S && !spinning && !holding && modoFinal()){ sacarDeTodasFinal(rv.dataset.ffr, true); return; }
   });
   document.addEventListener("toggle", e => { const d = e.target; if (!d.matches || !d.matches(".ff-fecha")) return; if (d.open) ffOpen.add(d.dataset.ffFecha); else ffOpen.delete(d.dataset.ffFecha); }, true);
+  /* ---------- Premios: stock de promos y registro de quién ganó qué (tabla "premios", solo organizadores) ---------- */
+  // Filas: "i:<id>" = un premio del stock {tipo, nombre, cant}; "g:<id>" = un premio entregado {fecha, liga, jugador, clave, item, tipo, nombre}
+  const TIPOS_PREMIO = {sobre:"Sobre", carta:"Carta promo", sobrePromo:"Sobre promo", sobreFoil:"Sobre promo foil"};
+  const PR_LOCAL = "__premios" + SUF;
+  let PREMIOS = {}, premiosListos = false, prErr = "";
+  const nombrePremio = it => (TIPOS_PREMIO[it.tipo] || it.tipo || "Premio") + (it.nombre ? " · " + it.nombre : "");
+  const stockPremios = () => Object.entries(PREMIOS).filter(([id]) => id.startsWith("i:")).map(([id, d]) => Object.assign({id}, d))
+    .sort((a, b) => Object.keys(TIPOS_PREMIO).indexOf(a.tipo) - Object.keys(TIPOS_PREMIO).indexOf(b.tipo) || (a.nombre || "").localeCompare(b.nombre || ""));
+  const entregados = () => Object.entries(PREMIOS).filter(([id]) => id.startsWith("g:")).map(([id, d]) => Object.assign({id}, d)).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const premiadosClaves = () => new Set(entregados().map(g => g.clave).filter(Boolean));
+  // Claves de los jugadores de hoy que ya ganaron algún premio (se guardan en el sorteo para que la ruleta se vea igual en todas las pantallas)
+  const premiadosHoy = () => { const c = premiadosClaves(); return S ? S.players.map(p => claveNombre(p.name)).filter(k => c.has(k)) : []; };
+  const premioDe = id => { const p = S && S.sorteo && S.sorteo.premios && S.sorteo.premios[id]; return p ? p.txt : ""; };
+  const nombreLigaActual = () => EV ? ((EVENTO && EVENTO.nombre) || "Evento especial") : BR3 ? "Bracket 3" : "Precon";
+  const hoyISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const prVivo = () => M.mode === "live" && M.admin && M.db;
+  function prLocalGuardar(){ try { localStorage.setItem(PR_LOCAL, JSON.stringify(PREMIOS)); } catch(e){} }
+  function prCargarLocal(){ try { PREMIOS = JSON.parse(localStorage.getItem(PR_LOCAL) || "{}") || {}; } catch(e){ PREMIOS = {}; } premiosListos = true; }
+  async function prGuardar(id, d){
+    PREMIOS[id] = d;
+    if (prVivo()){ try { await M.db.doc("premios/" + id).set(d); prErr = ""; } catch(e){ prErr = "No se pudo guardar en la base de datos. ¿Corriste 15_premios.sql en Supabase?" + errDetail(e); pintarPremios(); } }
+    else prLocalGuardar();
+  }
+  async function prBorrar(id){
+    delete PREMIOS[id];
+    if (prVivo()){ try { await M.db.doc("premios/" + id).delete(); } catch(e){ prErr = "No se pudo borrar." + errDetail(e); pintarPremios(); } }
+    else prLocalGuardar();
+  }
+  // Premio elegido para el próximo giro (null si se gira sin premio del stock)
+  const premioElegido = () => { const sel = S && S.sorteo && S.sorteo.premioSel; const it = sel && sel !== "ninguno" && PREMIOS[sel]; return it && (+it.cant || 0) > 0 ? Object.assign({id: sel}, it) : null; };
+  // Devuelve al stock los premios de esos ganadores y borra su registro
+  function devolverPremios(ids){
+    const prem = (S && S.sorteo && S.sorteo.premios) || {};
+    ids.forEach(w => { const p = prem[w]; if (!p) return;
+      if (PREMIOS[p.item]) prGuardar(p.item, Object.assign({}, PREMIOS[p.item], {cant: (+PREMIOS[p.item].cant || 0) + 1}));
+      if (p.g && PREMIOS[p.g]) prBorrar(p.g); });
+  }
+  // Selector "¿Qué se sortea?" sobre el botón de girar. Devuelve true si falta elegir.
+  function pintarPremioGiro(){
+    const box = $("premioPick"), ah = $("premioAhora"); if (!box) return false;
+    const sel = S && S.sorteo && S.sorteo.premioSel;
+    const it = premioElegido();
+    const txt = it ? nombrePremio(it) : (S && S.sorteo && S.sorteo.premioTxt) || "";
+    ah.hidden = !(sel && sel !== "ninguno" && txt);
+    if (!ah.hidden) ah.innerHTML = `Se sortea: <b>🎁 ${esc(txt)}</b>`;
+    if (!ADMUI() || !premiosListos || !S || !S.players.length || S.phase === "inscripcion"){ box.hidden = true; return false; }
+    const hay = stockPremios().filter(x => (+x.cant || 0) > 0);
+    if (!hay.length && !sel){ box.hidden = true; return false; }   // sin stock cargado, la ruleta funciona como siempre
+    box.hidden = false; ah.hidden = true;   // el organizador ya ve el premio en el selector
+    const lock = !!spinning || !!holding;
+    const valor = it ? it.id : sel === "ninguno" ? "ninguno" : "";
+    const clave = [valor, lock, hay.map(x => x.id + x.cant).join()].join("|");
+    if (box.dataset.k !== clave){ box.dataset.k = clave;
+      box.innerHTML = `<label for="premioSel">¿Qué se sortea?</label><select id="premioSel" ${lock ? "disabled" : ""}><option value="" ${valor ? "" : "selected"} disabled>Elige el premio…</option>${hay.map(x => `<option value="${esc(x.id)}" ${valor === x.id ? "selected" : ""}>${esc(nombrePremio(x))} (quedan ${+x.cant})</option>`).join("")}<option value="ninguno" ${valor === "ninguno" ? "selected" : ""}>Sin premio del stock</option></select>`; }
+    return !valor;
+  }
+  document.addEventListener("change", e => {
+    if (e.target.id !== "premioSel" || !M.admin || !S || spinning || holding) return;
+    const v = e.target.value, it = PREMIOS[v];
+    S.sorteo = Object.assign({}, S.sorteo || {ganadores: []}, {premioSel: v, premioTxt: it ? nombrePremio(it) : "", premiados: premiadosHoy()});
+    e.target.blur(); commit();
+  });
+  // Anular un ganador (no estaba, error): sale de los ganadores, no vuelve a la ruleta y su premio vuelve al stock
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-anular]"); if (!b || !M.admin || !S || spinning || holding) return;
+    if (!b.classList.contains("seguro")){ b.classList.add("seguro"); b.textContent = "¿Seguro?"; setTimeout(() => { if (b.isConnected){ b.classList.remove("seguro"); b.textContent = "Anular"; } }, 3500); return; }
+    const id = b.dataset.anular;
+    devolverPremios([id]);
+    const so = S.sorteo || {}, prem = Object.assign({}, so.premios || {}), mot = Object.assign({}, so.motivo || {});
+    delete prem[id]; delete mot[id];
+    if (showWinner === id) showWinner = null;
+    S.sorteo = Object.assign({}, so, {ganadores: (so.ganadores || []).filter(x => x !== id), excluidos: (so.excluidos || []).filter(x => x !== id).concat([id]), premios: prem, motivo: mot});
+    commit();
+  });
+  // Ventana de premios
+  function pintarPremios(){
+    if ($("prBack").hidden) return;
+    $("prErr").textContent = prErr;
+    if (!$("prTipo").options.length) $("prTipo").innerHTML = Object.entries(TIPOS_PREMIO).map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
+    const st = stockPremios(), tot = st.reduce((a, x) => a + (+x.cant || 0), 0);
+    $("prStockT").textContent = `Stock (${tot})`;
+    $("prStock").innerHTML = st.length ? st.map(x => `<div class="pr-row${+x.cant > 0 ? "" : " agotado"}"><span class="pr-n"><b>${esc(x.nombre || TIPOS_PREMIO[x.tipo] || x.tipo)}</b><small>${x.nombre ? esc(TIPOS_PREMIO[x.tipo] || x.tipo) : ""}${+x.cant > 0 ? "" : (x.nombre ? " · " : "") + "agotado"}</small></span>
+      <span class="pr-cant"><button type="button" data-prmas="${esc(x.id)}" data-d="-1" aria-label="Quitar uno">−</button><b>${+x.cant || 0}</b><button type="button" data-prmas="${esc(x.id)}" data-d="1" aria-label="Agregar uno">+</button></span>
+      <button type="button" class="pr-del" data-prdel="${esc(x.id)}" aria-label="Borrar del stock" title="Borrar del stock">🗑</button></div>`).join("") : `<p class="pr-vacio">Todavía no hay premios cargados.</p>`;
+    const q = fold($("prBuscar").value || "").trim(), log = entregados();
+    const vis = log.filter(g => !q || fold(g.jugador + " " + nombrePremio(g) + " " + (g.ligaNom || "")).includes(q));
+    const personas = new Set(log.map(g => g.clave)).size;
+    $("prLogT").textContent = log.length ? `Entregados (${log.length} a ${personas} ${personas === 1 ? "jugador" : "jugadores"})` : "Entregados";
+    const fmt = f => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(f || ""); return m ? `${m[3]}-${m[2]}-${m[1]}` : (f || ""); };
+    $("prLog").innerHTML = vis.length ? vis.slice(0, 300).map(g => `<li><span>${esc(fmt(g.fecha))}</span><div><b>${esc(g.jugador)}</b> · ${esc(nombrePremio(g))}<small>${esc(g.ligaNom || g.liga || "")}</small></div></li>`).join("") : `<li style="display:block;color:var(--muted)">${log.length ? "Nada coincide con la búsqueda." : "Aún no se ha entregado ningún premio."}</li>`;
+  }
+  const abrirPremios = () => { if (!M.admin) return; $("prBack").hidden = false; pintarPremios(); };
+  const cerrarPremios = () => { $("prBack").hidden = true; };
+  $("btnPremios").addEventListener("click", abrirPremios);
+  $("prX").addEventListener("click", cerrarPremios);
+  $("prBack").addEventListener("click", e => { if (e.target === $("prBack")) cerrarPremios(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("prBack").hidden) cerrarPremios(); });
+  $("prBuscar").addEventListener("input", pintarPremios);
+  $("prAgregar").addEventListener("click", () => {
+    const tipo = $("prTipo").value, nombre = $("prNombre").value.trim().replace(/\s+/g, " "), cant = Math.floor(+$("prCant").value || 0);
+    if (cant < 1){ prErr = "Pon una cantidad de 1 o más."; pintarPremios(); return; }
+    const ya = stockPremios().find(x => x.tipo === tipo && fold(x.nombre || "").trim() === fold(nombre).trim());
+    if (ya) prGuardar(ya.id, Object.assign({}, PREMIOS[ya.id], {cant: (+ya.cant || 0) + cant}));
+    else prGuardar("i:" + Date.now().toString(36), {tipo, nombre, cant, creado: Date.now()});
+    prErr = ""; $("prNombre").value = ""; $("prCant").value = 1; pintarPremios(); if (view === "sorteo") renderSorteo();
+  });
+  $("prStock").addEventListener("click", e => {
+    const m = e.target.closest("[data-prmas]"), d = e.target.closest("[data-prdel]");
+    if (m){ const x = PREMIOS[m.dataset.prmas]; if (!x) return; prGuardar(m.dataset.prmas, Object.assign({}, x, {cant: Math.max(0, (+x.cant || 0) + (+m.dataset.d))})); }
+    else if (d){
+      if (!d.classList.contains("seguro")){ d.classList.add("seguro"); d.textContent = "Borrar"; return; }
+      prBorrar(d.dataset.prdel);
+    } else return;
+    pintarPremios(); if (view === "sorteo") renderSorteo();
+  });
   function spin(){
     if (!M.admin || spinning) return;
     const {pool, gan, f, activos} = sorteoData(); if (!pool.length) return;
     const rnd = new Uint32Array(4); crypto.getRandomValues(rnd);
     const winner = pool[rnd[0] % pool.length];
     const motivo = Object.assign({}, (S.sorteo && S.sorteo.motivo) || {}, {[winner]: activos.length ? activos.map(x => x.t).join(" · ") : "Sorteo general"});
+    const spinId = "s" + Date.now().toString(36);
+    const premios = Object.assign({}, (S.sorteo && S.sorteo.premios) || {});
+    const it = premioElegido();
+    if (it){
+      const gid = "g:" + Date.now().toString(36) + rnd[2].toString(36).slice(0, 4);
+      premios[winner] = {g: gid, item: it.id, txt: nombrePremio(it)};
+      prGuardar(it.id, Object.assign({}, PREMIOS[it.id], {cant: Math.max(0, (+PREMIOS[it.id].cant || 0) - 1)}));
+      prGuardar(gid, {at: Date.now(), fecha: S.fecha || hoyISO(), liga: LIGA, ligaNom: nombreLigaActual(), jugador: pname(winner), clave: claveNombre(pname(winner)),
+        item: it.id, tipo: it.tipo, nombre: it.nombre || "", spin: spinId});
+    }
     // Se conserva lo demás del sorteo (por ejemplo, los que se sacaron de la ruleta)
-    S.sorteo = Object.assign({}, S.sorteo || {}, {ganadores: gan.concat([winner]), filtros: f, motivo, spin: {id: "s" + Date.now().toString(36), winner, list: pool, at: Date.now(), j: rnd[1] / 4294967296,
+    S.sorteo = Object.assign({}, S.sorteo || {}, {ganadores: gan.concat([winner]), filtros: f, motivo, premios, premiados: premiadosHoy(), spin: {id: spinId, winner, list: pool, at: Date.now(), j: rnd[1] / 4294967296,
       ov: 0}});
     commit();
   }
@@ -3905,7 +4087,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
 
   $("btnResetSorteo").addEventListener("click", () => $("confirmReset").hidden = false);
   $("btnResetNo").addEventListener("click", () => $("confirmReset").hidden = true);
-  $("btnResetYes").addEventListener("click", () => { $("confirmReset").hidden = true; showWinner = null; if (S){ if (modoFinal()) S.sorteoFinal = Object.assign({}, S.sorteoFinal || {}, {ganadores: [], spin: null}); else S.sorteo = {ganadores: [], excluidos: [], filtros: sorteoFiltros()}; commit(); } });
+  $("btnResetYes").addEventListener("click", () => { $("confirmReset").hidden = true; showWinner = null; if (S){ if (modoFinal()) S.sorteoFinal = Object.assign({}, S.sorteoFinal || {}, {ganadores: [], spin: null}); else { devolverPremios(Object.keys((S.sorteo && S.sorteo.premios) || {})); S.sorteo = {ganadores: [], excluidos: [], filtros: sorteoFiltros(), premiados: premiadosHoy()}; } commit(); } });
   // Quitar o devolver participantes
   document.getElementById("sorteo").addEventListener("click", e => {
     const x = e.target.closest("[data-excl],[data-incl]"); if (!x || !M.admin || !S || spinning || holding) return;
@@ -3937,7 +4119,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   $("filtBox").addEventListener("change", e => {
     const c = e.target.closest("[data-filt]"); if (!c || !M.admin || !S || spinning || holding) return;
     const f = sorteoFiltros(); f[c.dataset.filt] = c.checked;
-    S.sorteo = Object.assign({}, S.sorteo || {ganadores: []}, {filtros: f});
+    S.sorteo = Object.assign({}, S.sorteo || {ganadores: []}, {filtros: f}, premiosListos ? {premiados: premiadosHoy()} : {});
     c.blur(); commit();
   });
   window.addEventListener("resize", () => { if (view === "sorteo" && !spinning) renderSorteo(); });
@@ -6289,7 +6471,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   function startLocal(reason){
     if (M.mode === "local") return;
     if (SOLO_ORG){ puerta("No se pudo conectar con el servidor de la liga. Revisa tu internet y recarga la página.", false, true); return; }
-    M.mode = "local"; M.admin = true; M.reason = reason || "";
+    M.mode = "local"; M.admin = true; M.reason = reason || ""; prCargarLocal();
     try { const h = localStorage.getItem(HKEY); if (h) hist = JSON.parse(h) || {}; Object.values(hist).forEach(canonHist); } catch(e){}
     try { const r = localStorage.getItem(LKEY); if (r) S = normalize(JSON.parse(r)); } catch(e){}
     try { const c = localStorage.getItem(CKEY); if (c) CAL = Object.assign({ligas:{}}, JSON.parse(c)); } catch(e){}
@@ -6378,6 +6560,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       db.collection("vinculos").onSnapshot(q => { links = {}; linkData = {}; q.docs.forEach(d => { const v = d.data(); if (v && v.pid){ canonDeck(v.deck); links[d.id] = v.pid; linkData[d.id] = v; } }); if (ready){ render(); autoApply(); } }, () => {});
       db.collection("historial").onSnapshot(q => { hist = {}; q.docs.forEach(d => { const v = d.data(); if (v && (v.liga || "precon") === LIGA_DATOS) hist[d.id] = canonHist(Object.assign({id:d.id}, v)); }); if (view === "stats") renderStats(); }, () => {});
       db.collection("inscripciones").onSnapshot(q => { regsTodas = {}; q.docs.forEach(d => { const v = d.data(); if (v){ canonDeck(v.deck); regsTodas[d.id] = v; } }); filtrarRegs(); if (ready) render(); }, () => {});
+      if (c.admin) db.collection("premios").onSnapshot(q => { PREMIOS = {}; q.docs.forEach(d => { const v = d.data(); if (v) PREMIOS[d.id] = v; }); premiosListos = true; pintarPremios(); if (ready && view === "sorteo") renderSorteo(); }, e => { prErr = "Falta crear la tabla de premios: corre 15_premios.sql en Supabase."; pintarPremios(); });
       if (c.admin) db.collection("contactos").onSnapshot(q => { contactos = {}; q.docs.forEach(d => { const v = d.data(); if (v) contactos[d.id] = v; }); if (ready){ render(); if (view === "stats") renderStats(); } }, () => {});
       db.collection("votos").onSnapshot(q => { votes = {}; q.docs.forEach(d => { const v = d.data(); if (v) votes[d.id] = v; }); if (ready){ render(); autoApply(); } }, () => {});
       db.collection("jueces").onSnapshot(q => { juecesIds = new Set(q.docs.map(d => d.id)); if (ready){ render(); if (view === "stats") renderStats(); } }, () => {});
@@ -6535,7 +6718,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     document.title = `${L.nombre} · El Desafío`;
     $("menuTabs").appendChild(document.querySelector(".top .tabs"));
     const acts = $("menuActions");
-    ["conn", "btnAccount", "lnkOther", "btnDisplay", "btnTest", "btnEvento"].forEach(id => { const el = $(id); if (el) acts.appendChild(el); });
+    ["conn", "btnAccount", "lnkOther", "btnDisplay", "btnTest", "btnEvento", "btnPremios"].forEach(id => { const el = $(id); if (el) acts.appendChild(el); });
     const other = $("lnkOther"); if (other) other.href = other.getAttribute("href").split("?")[0] + "?liga=" + LIGA + (TEST ? "&test=1" : "");
     // Desde /organizador, "Portal de jugadores" abre la vista de jugador sin volver a mandarlo al panel
     if (SOLO_ORG && other) other.href += "&jugador=1";
