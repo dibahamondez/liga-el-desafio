@@ -3989,6 +3989,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   const PR_LOCAL = "__premios" + SUF;
   let PREMIOS = {}, premiosListos = false, prErr = "";
   const nombrePremio = it => (TIPOS_PREMIO[it.tipo] || it.tipo || "Premio") + (it.nombre ? " · " + it.nombre : "");
+  // Lo que se muestra en el sorteo y en pantalla: las cartas promo salen solo como "Carta promo" (el nombre queda para el stock)
+  const textoSorteo = it => it.tipo === "carta" ? TIPOS_PREMIO.carta : nombrePremio(it);
   const stockPremios = () => Object.entries(PREMIOS).filter(([id]) => id.startsWith("i:")).map(([id, d]) => Object.assign({id}, d))
     .sort((a, b) => Object.keys(TIPOS_PREMIO).indexOf(a.tipo) - Object.keys(TIPOS_PREMIO).indexOf(b.tipo) || (a.nombre || "").localeCompare(b.nombre || ""));
   const entregados = () => Object.entries(PREMIOS).filter(([id]) => id.startsWith("g:")).map(([id, d]) => Object.assign({id}, d)).sort((a, b) => (b.at || 0) - (a.at || 0));
@@ -4077,7 +4079,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       const v = $("colaItem").value, n = Math.max(1, Math.min(50, Math.floor(+$("colaCant").value || 1)));
       let it = null, txt = "";
       if (v === "otro"){ txt = $("colaOtro").value.trim().replace(/\s+/g, " "); if (!txt){ $("colaOtro").focus(); return; } }
-      else if (v && PREMIOS[v]){ it = Object.assign({id: v}, PREMIOS[v]); txt = nombrePremio(it);
+      else if (v && PREMIOS[v]){ it = Object.assign({id: v}, PREMIOS[v]); txt = textoSorteo(it);
         const libres = (+it.cant || 0) - reservados(v); if (n > libres){ $("colaCant").value = libres; return; } }
       else return;
       const nuevas = Array.from({length: n}, (_, i) => ({k: "c" + Date.now().toString(36) + i, item: it ? it.id : null, txt, img: imgPremio(it), gan: null}));
