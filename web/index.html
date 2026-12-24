@@ -1007,6 +1007,8 @@ body.display.view-sorteo .premios-tv:not([hidden]){display:block}
 .ptv-ahora b{font-family:var(--f-display);font-weight:900;text-transform:uppercase;font-size:clamp(18px,1.8vw,30px);line-height:1.15}
 @media (max-aspect-ratio:5/4){body.display.view-sorteo .premios-tv{display:none!important}}
 body.display.view-sorteo #premioAhora{display:none}
+/* Con los premios a los costados, la tarjeta del ganador no puede salirse del ancho de la ruleta */
+body.display.con-premios #sorteo .winner-card{max-width:min(720px,92%,calc(min(100vw - 60px, 100vh - 290px) + 40px))}
 .premio-ahora{font-size:15px;text-align:center;color:var(--muted)}
 .premio-ahora b{color:var(--gold)}
 body.display #sorteo .premio-ahora{font-size:clamp(18px,2vw,26px)}
@@ -4051,7 +4053,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     }
     // Modo pantalla: el premio que se sortea, grande a la derecha, y la lista con ganadores a la izquierda
     const enTV = document.body.classList.contains("display") && !sinDatos && cola.length;
-    tv.hidden = !enTV;
+    tv.hidden = !enTV; document.body.classList.toggle("con-premios", !!enTV);
     if (enTV){
       const clave = JSON.stringify([cola.map(c => [c.k, c.gan, !!c.gira]), sig && sig.k, lock]);
       if (tv.dataset.k !== clave){ tv.dataset.k = clave;
