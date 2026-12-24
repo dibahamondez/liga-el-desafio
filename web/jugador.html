@@ -978,7 +978,7 @@ body.liga-ev .tab[data-view="stats"],body.liga-ev .tab[data-view="salon"],body.l
 /* Premios del sorteo */
 .premio-pick{display:grid;grid-template-columns:minmax(0,1fr) 70px auto;gap:8px;align-items:center;margin-top:10px}
 .premio-pick select{min-width:0}
-.premio-pick #colaOtro{grid-column:1/-1;order:2}
+.premio-pick #colaOtro,.premio-pick #colaEd{grid-column:1/-1;order:2}
 .cola-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .cola-list li,.ptv-lista li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:10px;background:var(--surface-2)}
 .cola-list li.sig,.ptv-lista li.sig{outline:2px solid var(--gold)}
@@ -4046,7 +4046,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   const imgPremio = it => it && it.img ? it.img : "";
   const esSobre = t => /^sobre/.test(t || "");
   // Datos de imagen de una entrada del sorteo: los del stock si este navegador los tiene (más nuevos), si no los guardados en la entrada
-  const datosImg = c => { const it = c && c.item && PREMIOS[c.item]; return it ? {tipo: it.tipo, img: it.img || c.img, icono: it.icono || c.icono, setNombre: it.setNombre || c.setNombre, txt: c.txt} : c; };
+  const datosImg = c => { const it = c && c.item && PREMIOS[c.item]; if (c && c.ed) return c;   // edición elegida al armar la lista: manda la de la entrada
+    return it ? {tipo: it.tipo, img: it.img || c.img, icono: it.icono || c.icono, setNombre: it.setNombre || c.setNombre, txt: c.txt} : c; };
   // Imagen o ícono de un premio (los sobres no tienen carta: se dibuja un sobre)
   // Imagen de un premio: la carta que se sortea, o un sobre armado con el arte y el símbolo de su edición
   const iconoPremio = (c0, cls) => {
@@ -4098,30 +4099,50 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (box.dataset.k !== clave){ box.dataset.k = clave;
       box.innerHTML = `<select id="colaItem" ${lock ? "disabled" : ""} aria-label="Premio para agregar"><option value="">Elige un premio del stock…</option>${hay.map(x => `<option value="${esc(x.id)}">${esc(nombrePremio(x))} (quedan ${(+x.cant || 0) - reservados(x.id)})</option>`).join("")}<option value="otro">Otro premio (escribirlo)…</option></select>
         <input id="colaOtro" maxlength="40" placeholder="¿Qué se sortea?" hidden ${lock ? "disabled" : ""}>
+        <input id="colaEd" maxlength="60" placeholder="¿De qué edición es el sobre? (ej.: Duskmourn)" list="colaEdSug" autocomplete="off" hidden ${lock ? "disabled" : ""}><datalist id="colaEdSug"></datalist>
         <input id="colaCant" type="number" min="1" max="50" value="1" aria-label="Cantidad" ${lock ? "disabled" : ""}>
         <button class="btn" id="colaAdd" type="button" ${lock ? "disabled" : ""}>Agregar</button>`; }
     // Si hay stock y no queda nada por sortear en la lista, se pide agregar (o girar sin premio con el botón aparte)
     const falta = !sig && hay.length > 0 && !(S.sorteo && S.sorteo.sinPremio);
     return falta;
   }
-  document.addEventListener("change", e => { if (e.target.id === "colaItem"){ const o = $("colaOtro"); o.hidden = e.target.value !== "otro"; if (!o.hidden) o.focus(); } });
+  document.addEventListener("change", e => { if (e.target.id === "colaItem"){
+    const o = $("colaOtro"), ed = $("colaEd"), it = PREMIOS[e.target.value];
+    o.hidden = e.target.value !== "otro"; if (!o.hidden) o.focus();
+    // Sobres: se elige la edición (viene la del stock si la tiene); su arte es el que sale en la ruleta
+    ed.hidden = !(it && esSobre(it.tipo));
+    if (!ed.hidden){ ed.value = it.setNombre || it.nombre || ""; cargarEdiciones().then(l => { $("colaEdSug") && ($("colaEdSug").innerHTML = l.slice(0, 400).map(x => `<option value="${esc(x.n)}">`).join("")); }); if (!ed.value) ed.focus(); }
+  } });
   document.addEventListener("click", e => {
     if (!M.admin || !S || spinning || holding) return;
-    if (e.target.id === "colaAdd"){
+    if (e.target.id === "colaAdd"){ agregarACola(); return; }
+    const q = e.target.closest("[data-colaq]");
+    if (q){ S.sorteo = Object.assign({}, S.sorteo, {cola: colaHoy().filter(c => c.k !== q.dataset.colaq || c.gan)}); $("premioPick").dataset.k = ""; commit(); return; }
+    if (e.target.id === "btnSinPremio"){ S.sorteo = Object.assign({}, S.sorteo || {ganadores: []}, {sinPremio: true}); commit(); }
+  });
+  async function agregarACola(){
+      if (!M.admin || !S || spinning || holding) return;
       const v = $("colaItem").value, n = Math.max(1, Math.min(50, Math.floor(+$("colaCant").value || 1)));
       let it = null, txt = "";
       if (v === "otro"){ txt = $("colaOtro").value.trim().replace(/\s+/g, " "); if (!txt){ $("colaOtro").focus(); return; } }
       else if (v && PREMIOS[v]){ it = Object.assign({id: v}, PREMIOS[v]); txt = textoSorteo(it);
         const libres = (+it.cant || 0) - reservados(v); if (n > libres){ $("colaCant").value = libres; return; } }
       else return;
-      const nuevas = Array.from({length: n}, (_, i) => ({k: "c" + Date.now().toString(36) + i, item: it ? it.id : null, txt, img: imgPremio(it), tipo: it ? it.tipo : "otro", icono: it ? it.icono || "" : "", setNombre: it ? it.setNombre || "" : "", gan: null}));
+      let ed = null;
+      const edTxt = it && esSobre(it.tipo) && $("colaEd") ? $("colaEd").value.trim() : "";
+      if (edTxt){
+        const b = $("colaAdd"); b.disabled = true; b.textContent = "Buscando…";
+        const st = setDe(edTxt, await cargarEdiciones());
+        if (st){
+          const mismo = it.set === st.c && it.img;
+          ed = {ed: true, tipo: it.tipo, setNombre: st.n, icono: st.i, img: mismo ? it.img : await arteEdicion(st.c)};
+          txt = TIPOS_PREMIO[it.tipo] + " · " + st.n.split(":")[0];
+        } else { b.disabled = false; b.textContent = "Agregar"; $("colaEd").setCustomValidity("No encontré esa edición"); $("colaEd").reportValidity(); setTimeout(() => $("colaEd") && $("colaEd").setCustomValidity(""), 2500); return; }
+      }
+      const nuevas = Array.from({length: n}, (_, i) => Object.assign({k: "c" + Date.now().toString(36) + i, item: it ? it.id : null, txt, img: imgPremio(it), tipo: it ? it.tipo : "otro", icono: it ? it.icono || "" : "", setNombre: it ? it.setNombre || "" : "", gan: null}, ed || {}));
       S.sorteo = Object.assign({}, S.sorteo || {ganadores: []}, {cola: colaHoy().concat(nuevas), sinPremio: false, premiados: premiadosHoy()});
-      $("premioPick").dataset.k = ""; commit(); return;
-    }
-    const q = e.target.closest("[data-colaq]");
-    if (q){ S.sorteo = Object.assign({}, S.sorteo, {cola: colaHoy().filter(c => c.k !== q.dataset.colaq || c.gan)}); $("premioPick").dataset.k = ""; commit(); return; }
-    if (e.target.id === "btnSinPremio"){ S.sorteo = Object.assign({}, S.sorteo || {ganadores: []}, {sinPremio: true}); commit(); }
-  });
+      $("premioPick").dataset.k = ""; commit();
+  }
   // Anular un ganador (no estaba, error): sale de los ganadores, no vuelve a la ruleta y su premio vuelve al stock y a la lista
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-anular]"); if (!b || !M.admin || !S || spinning || holding) return;
