@@ -1014,6 +1014,7 @@ body.display #sorteo .winner-card .wc-img{width:72px;height:100px}
 .pr-mini{width:34px;height:47px;border-radius:4px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
 .pr-sobre{background:linear-gradient(160deg,#6e1607,#2a0c07);border:1px solid var(--line)}
 .pr-sobre.foil{background:linear-gradient(135deg,#ff9a9e,#fad0c4,#a1c4fd,#c2e9fb,#d4fc79);color:#2a1604}
+.cola-ed{display:block;width:100%;margin:4px 0 2px;padding:5px 8px;font-size:14px;min-height:32px}
 .pr-quitar{border:none;background:none;color:var(--muted);font-size:20px;cursor:pointer;padding:0 4px}
 #btnSinPremio{font-size:13px;padding:6px 14px}
 .premios-tv{display:none}
@@ -1478,7 +1479,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       </div>
       <div class="sorteo-side">
         <div class="card"><h3>Quiénes entran a la ruleta</h3><p class="card-sub" id="filtSub"></p><div class="filt" id="filtBox"></div></div>
-        <div class="card" id="premiosCard" hidden><h3>🎁 Premios de este sorteo</h3><p class="card-sub" id="premiosCardSub"></p><ol class="cola-list" id="colaList"></ol><div class="premio-pick adm" id="premioPick" hidden></div></div>
+        <div class="card" id="premiosCard" hidden><h3>🎁 Premios de este sorteo</h3><p class="card-sub" id="premiosCardSub"></p><ol class="cola-list" id="colaList"></ol><datalist id="colaEdSug"></datalist><div class="premio-pick adm" id="premioPick" hidden></div></div>
         <div class="card"><h3>Ganadores</h3><ol class="win-list" id="winList"></ol></div>
         <div class="card"><h3 id="poolTitle">En la ruleta</h3><p class="card-sub adm">Toca la × para sacar a alguien del sorteo (por ejemplo, si ya se fue).</p><div class="chips" id="poolChips"></div></div>
         <div class="card" id="exclCard" hidden><h3 id="exclTitle">Quitados del sorteo</h3><div class="chips" id="exclChips"></div></div>
@@ -4075,12 +4076,17 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     ah.hidden = !sig || sinDatos;
     if (!ah.hidden) ah.innerHTML = `Se sortea: <b>🎁 ${esc(sig.txt)}</b>`;
     // Lista de premios de hoy
-    const fila = c => `<li class="${c.gan ? "dado" : c === sig ? "sig" : ""}">${iconoPremio(c, "pr-mini")}<span class="pr-txt"><b>${esc(c.txt)}</b><small>${c.gan ? "🏆 " + esc(pname(c.gan)) : c.gira ? "Girando…" : c === sig ? "Se sortea ahora" : "Por sortear"}</small></span>${ADMUI() && !c.gan && !lock ? `<button type="button" class="pr-quitar" data-colaq="${esc(c.k)}" aria-label="Quitar de la lista">×</button>` : ""}</li>`;
+    const tipoDe = c => (datosImg(c) || {}).tipo || c.tipo;
+    const editable = c => ADMUI() && !c.gan && !lock && esSobre(tipoDe(c));
+    const fila = c => `<li class="${c.gan ? "dado" : c === sig ? "sig" : ""}">${iconoPremio(c, "pr-mini")}<span class="pr-txt"><b>${esc(c.txt)}</b>${editable(c) ? `<input class="cola-ed" data-colaed="${esc(c.k)}" list="colaEdSug" autocomplete="off" placeholder="Elige la edición…" aria-label="Edición del sobre" value="${esc((datosImg(c) || {}).setNombre || "")}">` : ""}<small>${c.gan ? "🏆 " + esc(pname(c.gan)) : c.gira ? "Girando…" : c === sig ? "Se sortea ahora" : "Por sortear"}</small></span>${ADMUI() && !c.gan && !lock ? `<button type="button" class="pr-quitar" data-colaq="${esc(c.k)}" aria-label="Quitar de la lista">×</button>` : ""}</li>`;
     card.hidden = sinDatos || (!cola.length && !(ADMUI() && premiosListos));
     if (!card.hidden){
       const pend = cola.filter(c => !c.gan).length;
       $("premiosCardSub").textContent = cola.length ? `${pend ? pend + " por sortear" : "Todos sorteados"} · ${cola.length - pend} entregados` : "Agrega lo que se va a sortear: cada giro se lleva el primero de la lista.";
-      $("colaList").innerHTML = cola.map(fila).join("");
+      const kl = JSON.stringify([cola.map(c => [c.k, c.gan, !!c.gira, c.txt, c.img]), sig && sig.k, lock, ADMUI()]);
+      // no se redibuja mientras se escribe la edición de un sobre
+      if ($("colaList").dataset.k !== kl && !(document.activeElement && document.activeElement.classList.contains("cola-ed"))){ $("colaList").dataset.k = kl; $("colaList").innerHTML = cola.map(fila).join(""); }
+      if (cola.some(editable) && !$("colaEdSug").options.length) cargarEdiciones().then(l => { $("colaEdSug").innerHTML = l.slice(0, 400).map(x => `<option value="${esc(x.n)}">`).join(""); });
     }
     // Modo pantalla: el premio que se sortea, grande a la derecha, y la lista con ganadores a la izquierda
     const enTV = document.body.classList.contains("display") && !sinDatos && cola.length;
@@ -4099,7 +4105,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (box.dataset.k !== clave){ box.dataset.k = clave;
       box.innerHTML = `<select id="colaItem" ${lock ? "disabled" : ""} aria-label="Premio para agregar"><option value="">Elige un premio del stock…</option>${hay.map(x => `<option value="${esc(x.id)}">${esc(nombrePremio(x))} (quedan ${(+x.cant || 0) - reservados(x.id)})</option>`).join("")}<option value="otro">Otro premio (escribirlo)…</option></select>
         <input id="colaOtro" maxlength="40" placeholder="¿Qué se sortea?" hidden ${lock ? "disabled" : ""}>
-        <input id="colaEd" maxlength="60" placeholder="¿De qué edición es el sobre? (ej.: Duskmourn)" list="colaEdSug" autocomplete="off" hidden ${lock ? "disabled" : ""}><datalist id="colaEdSug"></datalist>
+        <input id="colaEd" maxlength="60" placeholder="¿De qué edición es el sobre? (ej.: Duskmourn)" list="colaEdSug" autocomplete="off" hidden ${lock ? "disabled" : ""}>
         <input id="colaCant" type="number" min="1" max="50" value="1" aria-label="Cantidad" ${lock ? "disabled" : ""}>
         <button class="btn" id="colaAdd" type="button" ${lock ? "disabled" : ""}>Agregar</button>`; }
     // Si hay stock y no queda nada por sortear en la lista, se pide agregar (o girar sin premio con el botón aparte)
@@ -4120,6 +4126,23 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (q){ S.sorteo = Object.assign({}, S.sorteo, {cola: colaHoy().filter(c => c.k !== q.dataset.colaq || c.gan)}); $("premioPick").dataset.k = ""; commit(); return; }
     if (e.target.id === "btnSinPremio"){ S.sorteo = Object.assign({}, S.sorteo || {ganadores: []}, {sinPremio: true}); commit(); }
   });
+  // Cambiar la edición de un sobre que ya está en la lista (antes de sortearlo)
+  async function edicionEnCola(inp){
+    const k = inp.dataset.colaed, c = colaHoy().find(x => x.k === k); if (!c || c.gan || !M.admin || spinning || holding) return;
+    const val = inp.value.trim(), tipo = (datosImg(c) || {}).tipo || c.tipo;
+    let cambio;
+    if (!val) cambio = {ed: false, setNombre: "", icono: "", img: "", txt: TIPOS_PREMIO[tipo] || c.txt};
+    else {
+      const st = setDe(val, await cargarEdiciones());
+      if (!st){ inp.setCustomValidity("No encontré esa edición"); inp.reportValidity(); setTimeout(() => inp.setCustomValidity(""), 2500); return; }
+      inp.disabled = true;
+      cambio = {ed: true, tipo, setNombre: st.n, icono: st.i, img: await arteEdicion(st.c), txt: (TIPOS_PREMIO[tipo] || "Sobre") + " · " + st.n.split(":")[0]};
+    }
+    S.sorteo = Object.assign({}, S.sorteo, {cola: colaHoy().map(x => x.k === k ? Object.assign({}, x, cambio) : x)});
+    inp.blur(); $("colaList").dataset.k = ""; commit();
+  }
+  document.addEventListener("change", e => { if (e.target.classList && e.target.classList.contains("cola-ed")) edicionEnCola(e.target); });
+  document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("cola-ed")){ e.preventDefault(); e.stopImmediatePropagation(); e.target.blur(); } });   // Enter confirma la edición (y no gira la ruleta)
   async function agregarACola(){
       if (!M.admin || !S || spinning || holding) return;
       const v = $("colaItem").value, n = Math.max(1, Math.min(50, Math.floor(+$("colaCant").value || 1)));
