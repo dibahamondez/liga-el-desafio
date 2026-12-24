@@ -11,6 +11,8 @@ fs.copyFileSync(path.join(ORIG, "logo.png"), path.join(__dirname, "..", "ui", "l
 const WEB = path.join(__dirname, "..", "..", "web"), WDEST = path.join(__dirname, "..", "web");
 fs.rmSync(WDEST, { recursive: true, force: true }); fs.mkdirSync(WDEST, { recursive: true });
 for (const f of ["index.html", "conexion.js", "config.js", "logo.png", "logo-256.png", "favicon.png", "apple-touch-icon.png", "privacidad.html"]) if (fs.existsSync(path.join(WEB, f))) fs.copyFileSync(path.join(WEB, f), path.join(WDEST, f));
+// Imágenes de los sobres (premios)
+if (fs.existsSync(path.join(WEB, "sobres"))) fs.cpSync(path.join(WEB, "sobres"), path.join(WDEST, "sobres"), { recursive: true });
 { const f = path.join(WDEST, "index.html"); let h = fs.readFileSync(f, "utf8");
   h = h.replace('<a class="btn ghost" id="lnkOther" href="jugador.html">Portal de jugadores</a>', '<a class="btn ghost" id="lnkOther" href="https://liga-eldesafio.netlify.app/" target="_blank" rel="noopener">Página de jugadores</a>')
        .replace('const other = $("lnkOther"); if (other) other.href = other.getAttribute("href").split("?")[0] + "?liga=" + LIGA + (TEST ? "&test=1" : "");', 'const other = $("lnkOther"); if (other) other.href = "https://liga-eldesafio.netlify.app/?liga=" + LIGA + (TEST ? "&test=1" : "");');

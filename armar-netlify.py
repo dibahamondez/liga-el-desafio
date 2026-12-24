@@ -16,4 +16,6 @@ org = org.replace("<head>", '<head>\n<meta name="robots" content="noindex, nofol
 open(os.path.join(OUT, "organizador.html"), "w", encoding="utf8").write(org)
 for f in ("privacidad.html", "config.js", "conexion.js", "logo.png", "logo-256.png", "favicon.png", "apple-touch-icon.png", "manifest.webmanifest", "mazos-extra.json"):
     shutil.copy(os.path.join(SRC, f), OUT)
+# Imágenes de los sobres (premios)
+shutil.copytree(os.path.join(SRC, "sobres"), os.path.join(OUT, "sobres"))
 print("Netlify listo en", OUT)
