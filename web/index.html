@@ -987,6 +987,30 @@ body.liga-ev .tab[data-view="stats"],body.liga-ev .tab[data-view="salon"],body.l
 .pr-txt b{display:block;overflow-wrap:anywhere;font-size:14px}
 .pr-txt small{color:var(--muted);font-size:12px}
 .cola-list li.dado small,.ptv-lista li.dado small{color:var(--gold)}
+/* Sobre dibujado: arte de la edición, símbolo y nombre */
+.pack{position:relative;overflow:hidden;background:linear-gradient(160deg,#6e1607,#2a0c07);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;border-radius:6px 6px 4px 4px}
+.pack::before,.pack::after{content:"";position:absolute;left:0;right:0;height:7%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 3px,rgba(0,0,0,.25) 3px 6px);z-index:2}
+.pack::before{top:0}.pack::after{bottom:0}
+.pack .pk-arte{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pack .pk-ico{position:relative;z-index:1;width:42%;height:auto;max-height:42%;filter:invert(1) drop-shadow(0 1px 2px rgba(0,0,0,.9));font-size:inherit}
+.pack span.pk-ico{filter:none;width:auto}
+.pack.sin-arte .pk-ico{width:55%}
+.pack .pk-nom,.pack .pk-tag{display:none}
+.pack.foil::before{background:repeating-linear-gradient(90deg,rgba(255,255,255,.6) 0 3px,rgba(0,0,0,.2) 3px 6px)}
+.pack.foil .pk-arte{filter:saturate(1.3)}
+.pack.foil{box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.pack.foil .pk-tag,.pack .pk-tag{position:absolute;z-index:3;top:9%;right:6%}
+.ptv-img.pack,.wc-img.pack{display:flex}
+.ptv-img.pack .pk-nom{display:block;position:absolute;z-index:3;left:6%;right:6%;bottom:10%;font-family:var(--f-display);font-weight:900;font-size:clamp(14px,1.4vw,22px);text-transform:uppercase;text-align:center;color:#fff;text-shadow:0 2px 8px #000,0 0 2px #000;line-height:1.1}
+.ptv-img.pack .pk-tag{display:block;font-family:var(--f-num);letter-spacing:.15em;font-size:clamp(12px,1vw,16px);padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.6);color:var(--gold)}
+.ptv-img.pack .pk-ico{width:30%;max-height:30%;position:absolute;top:12%;left:50%;transform:translateX(-50%)}
+.ptv-img.pack.foil .pk-arte{animation:brilloFoil 4s ease-in-out infinite alternate}
+.ptv-img.pack.foil{background:linear-gradient(115deg,#ff9a9e,#fad0c4,#a1c4fd,#c2e9fb,#d4fc79)}
+.ptv-img.pack.foil .pk-arte{mix-blend-mode:luminosity;opacity:.9}
+@keyframes brilloFoil{from{filter:saturate(1.2) hue-rotate(0deg)}to{filter:saturate(1.6) hue-rotate(40deg)}}
+@media (prefers-reduced-motion:reduce){.ptv-img.pack.foil .pk-arte{animation:none}}
+.wc-img{width:44px;height:61px;border-radius:4px;object-fit:cover;margin-right:10px;flex:none}
+body.display #sorteo .winner-card .wc-img{width:72px;height:100px}
 .pr-mini{width:34px;height:47px;border-radius:4px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
 .pr-sobre{background:linear-gradient(160deg,#6e1607,#2a0c07);border:1px solid var(--line)}
 .pr-sobre.foil{background:linear-gradient(135deg,#ff9a9e,#fad0c4,#a1c4fd,#c2e9fb,#d4fc79);color:#2a1604}
@@ -1013,8 +1037,6 @@ body.display.con-premios #sorteo .winner-card{max-width:min(720px,92%,calc(min(1
 .premio-ahora b{color:var(--gold)}
 body.display #sorteo .premio-ahora{font-size:clamp(18px,2vw,26px)}
 body.display .premio-pick{display:none}
-.winner-card .wc-premio img{width:44px;height:61px;border-radius:4px;object-fit:cover;vertical-align:middle;margin-right:10px}
-body.display #sorteo .winner-card .wc-premio img{width:72px;height:100px}
 .winner-card .wc-premio{display:inline-flex;align-items:center;margin-top:8px;padding:6px 14px;border-radius:14px;background:rgba(233,180,76,.18);border:1px solid var(--gold);color:var(--gold);font-weight:700}
 .win-list .anular{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer;margin-left:6px}
 .win-list .anular.seguro{background:var(--red);border-color:var(--red);color:#fff}
@@ -1268,7 +1290,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   <div class="pr-sec"><h4>Agregar al stock</h4>
     <div class="pr-add">
       <div class="field"><label for="prTipo">Tipo</label><select id="prTipo"></select></div>
-      <div class="field"><label for="prNombre">Nombre (opcional)</label><input id="prNombre" maxlength="40" placeholder="Ej.: Munitions Expert" autocomplete="off" list="prSug"><datalist id="prSug"></datalist></div>
+      <div class="field"><label for="prNombre" id="prNombreL">Edición</label><input id="prNombre" maxlength="40" placeholder="Ej.: Duskmourn" autocomplete="off" list="prSug"><datalist id="prSug"></datalist></div>
       <div class="field"><label for="prCant">Cantidad</label><input id="prCant" type="number" min="1" max="999" value="1"></div>
       <button class="btn primary" id="prAgregar" type="button">Agregar</button>
     </div>
@@ -3884,7 +3906,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       const fondo = urls.length ? `<div class="wc-art n${urls.length}" aria-hidden="true">${urls.map(u => `<span style="background-image:url('${u.replace(/'/g, "%27")}')"></span>`).join("")}</div>` : "";
       const clave = showWinner + "|" + cmd + "|" + urls.join(",") + "|" + premioDe(showWinner);
       if (wc.dataset.k !== clave){ wc.dataset.k = clave;
-        wc.innerHTML = `${fondo}<div class="wc-body"><div class="eyebrow">Ganador del sorteo · ${gan.indexOf(showWinner) + 1}°</div><div class="wn">${esc(pname(showWinner))}</div>${cmdLine(showWinner, true)}${premioObj(showWinner) ? `<div class="wc-premio">${premioObj(showWinner).img ? `<img src="${esc(premioObj(showWinner).img)}" alt="">` : "🎁 "}<span>${esc(premioDe(showWinner))}</span></div>` : ""}</div>`; }
+        wc.innerHTML = `${fondo}<div class="wc-body"><div class="eyebrow">Ganador del sorteo · ${gan.indexOf(showWinner) + 1}°</div><div class="wn">${esc(pname(showWinner))}</div>${cmdLine(showWinner, true)}${premioObj(showWinner) ? `<div class="wc-premio">${premioObj(showWinner).img || premioObj(showWinner).tipo ? iconoPremio(premioObj(showWinner), "wc-img") : "🎁 "}<span>${esc(premioDe(showWinner))}</span></div>` : ""}</div>`; }
       wc.classList.toggle("con-arte", !!urls.length);
     } else if (!spinning) wc.hidden = true;
   }
@@ -4022,8 +4044,16 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
   const premioElegido = () => colaHoy().find(c => !c.gan) || null;
   const reservados = id => colaHoy().filter(c => !c.gan && c.item === id).length;
   const imgPremio = it => it && it.img ? it.img : "";
+  const esSobre = t => /^sobre/.test(t || "");
+  // Datos de imagen de una entrada del sorteo: los del stock si este navegador los tiene (más nuevos), si no los guardados en la entrada
+  const datosImg = c => { const it = c && c.item && PREMIOS[c.item]; return it ? {tipo: it.tipo, img: it.img || c.img, icono: it.icono || c.icono, setNombre: it.setNombre || c.setNombre, txt: c.txt} : c; };
   // Imagen o ícono de un premio (los sobres no tienen carta: se dibuja un sobre)
-  const iconoPremio = (c, cls) => c && c.img ? `<img class="${cls}" src="${esc(c.img)}" alt="" loading="lazy">` : `<span class="${cls} pr-sobre${/foil/i.test(c && c.txt || "") ? " foil" : ""}" aria-hidden="true">${/carta/i.test(c && c.txt || "") ? "🃏" : "🎁"}</span>`;
+  // Imagen de un premio: la carta que se sortea, o un sobre armado con el arte y el símbolo de su edición
+  const iconoPremio = (c0, cls) => {
+    const c = datosImg(c0) || {}, tipo = c.tipo || (/sobre/i.test(c.txt || "") ? (/foil/i.test(c.txt) ? "sobreFoil" : /promo/i.test(c.txt) ? "sobrePromo" : "sobre") : "carta");
+    if (esSobre(tipo)) return `<span class="${cls} pack${tipo === "sobreFoil" ? " foil" : ""}${c.img ? "" : " sin-arte"}" aria-hidden="true">${c.img ? `<img class="pk-arte" src="${esc(c.img)}" alt="" loading="lazy">` : ""}${c.icono ? `<img class="pk-ico" src="${esc(c.icono)}" alt="" loading="lazy">` : `<span class="pk-ico">🎁</span>`}${c.setNombre ? `<span class="pk-nom">${esc(c.setNombre)}</span>` : ""}${tipo !== "sobre" ? `<span class="pk-tag">${tipo === "sobreFoil" ? "FOIL" : "PROMO"}</span>` : ""}</span>`;
+    return c.img ? `<img class="${cls}" src="${esc(c.img)}" alt="" loading="lazy">` : `<span class="${cls} pr-sobre" aria-hidden="true">${tipo === "otro" ? "🎁" : "🃏"}</span>`;
+  };
   // Devuelve al stock los premios de esos ganadores y borra su registro; la entrada vuelve a quedar por sortear
   function devolverPremios(ids){
     const prem = (S && S.sorteo && S.sorteo.premios) || {};
@@ -4084,7 +4114,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
       else if (v && PREMIOS[v]){ it = Object.assign({id: v}, PREMIOS[v]); txt = textoSorteo(it);
         const libres = (+it.cant || 0) - reservados(v); if (n > libres){ $("colaCant").value = libres; return; } }
       else return;
-      const nuevas = Array.from({length: n}, (_, i) => ({k: "c" + Date.now().toString(36) + i, item: it ? it.id : null, txt, img: imgPremio(it), gan: null}));
+      const nuevas = Array.from({length: n}, (_, i) => ({k: "c" + Date.now().toString(36) + i, item: it ? it.id : null, txt, img: imgPremio(it), tipo: it ? it.tipo : "otro", icono: it ? it.icono || "" : "", setNombre: it ? it.setNombre || "" : "", gan: null}));
       S.sorteo = Object.assign({}, S.sorteo || {ganadores: []}, {cola: colaHoy().concat(nuevas), sinPremio: false, premiados: premiadosHoy()});
       $("premioPick").dataset.k = ""; commit(); return;
     }
@@ -4111,7 +4141,7 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (!$("prTipo").options.length) $("prTipo").innerHTML = Object.entries(TIPOS_PREMIO).map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
     const st = stockPremios(), tot = st.reduce((a, x) => a + (+x.cant || 0), 0);
     $("prStockT").textContent = `Stock (${tot})`;
-    $("prStock").innerHTML = st.length ? st.map(x => `<div class="pr-row${+x.cant > 0 ? "" : " agotado"}">${iconoPremio({img: x.img, txt: nombrePremio(x)}, "pr-mini")}<span class="pr-n"><b>${esc(x.nombre || TIPOS_PREMIO[x.tipo] || x.tipo)}</b><small>${x.nombre ? esc(TIPOS_PREMIO[x.tipo] || x.tipo) : ""}${+x.cant > 0 ? "" : (x.nombre ? " · " : "") + "agotado"}</small></span>
+    $("prStock").innerHTML = st.length ? st.map(x => `<div class="pr-row${+x.cant > 0 ? "" : " agotado"}">${iconoPremio({tipo: x.tipo, img: x.img, icono: x.icono, setNombre: x.setNombre, txt: nombrePremio(x)}, "pr-mini")}<span class="pr-n"><b>${esc(x.nombre || TIPOS_PREMIO[x.tipo] || x.tipo)}</b><small>${x.nombre ? esc(TIPOS_PREMIO[x.tipo] || x.tipo) : ""}${+x.cant > 0 ? "" : (x.nombre ? " · " : "") + "agotado"}</small></span>
       <span class="pr-cant"><button type="button" data-prmas="${esc(x.id)}" data-d="-1" aria-label="Quitar uno">−</button><b>${+x.cant || 0}</b><button type="button" data-prmas="${esc(x.id)}" data-d="1" aria-label="Agregar uno">+</button></span>
       <button type="button" class="pr-del" data-prdel="${esc(x.id)}" aria-label="Borrar del stock" title="Borrar del stock">🗑</button></div>`).join("") : `<p class="pr-vacio">Todavía no hay premios cargados.</p>`;
     const q = fold($("prBuscar").value || "").trim(), log = entregados();
@@ -4121,13 +4151,14 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     const fmt = f => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(f || ""); return m ? `${m[3]}-${m[2]}-${m[1]}` : (f || ""); };
     $("prLog").innerHTML = vis.length ? vis.slice(0, 300).map(g => `<li><span>${esc(fmt(g.fecha))}</span><div><b>${esc(g.jugador)}</b> · ${esc(nombrePremio(g))}<small>${esc(g.ligaNom || g.liga || "")}</small></div></li>`).join("") : `<li style="display:block;color:var(--muted)">${log.length ? "Nada coincide con la búsqueda." : "Aún no se ha entregado ningún premio."}</li>`;
   }
-  const abrirPremios = () => { if (!M.admin) return; $("prBack").hidden = false; pintarPremios(); };
+  const abrirPremios = () => { if (!M.admin) return; $("prBack").hidden = false; pintarPremios(); ajustarCampoNombre(); completarImagenes(); };
   const cerrarPremios = () => { $("prBack").hidden = true; };
   $("btnPremios").addEventListener("click", abrirPremios);
   $("prX").addEventListener("click", cerrarPremios);
   $("prBack").addEventListener("click", e => { if (e.target === $("prBack")) cerrarPremios(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("prBack").hidden) cerrarPremios(); });
   $("prBuscar").addEventListener("input", pintarPremios);
+  $("prTipo").addEventListener("change", ajustarCampoNombre);
   $("prAgregar").addEventListener("click", () => {
     const tipo = $("prTipo").value, nombre = $("prNombre").value.trim().replace(/\s+/g, " "), cant = Math.floor(+$("prCant").value || 0);
     if (cant < 1){ prErr = "Pon una cantidad de 1 o más."; pintarPremios(); return; }
@@ -4146,10 +4177,65 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     try { const c = await getJSON("https://api.scryfall.com/cards/named?fuzzy=" + encodeURIComponent(nombre)); if (c && c.name) return img(c); } catch(e){}
     return "";
   }
-  async function ponerImagen(id){
-    const x = PREMIOS[id]; if (!x || x.tipo !== "carta" || !x.nombre || x.img) return;
-    const u = await imagenCarta(x.nombre); if (!u || !PREMIOS[id]) return;
-    await prGuardar(id, Object.assign({}, PREMIOS[id], {img: u})); pintarPremios();
+  // Ediciones de Magic (Scryfall /sets) para los sobres; se guardan 7 días en el navegador
+  let EDICIONES = null, setsP = null;
+  function cargarEdiciones(){
+    if (EDICIONES) return Promise.resolve(EDICIONES);
+    if (setsP) return setsP;
+    try { const c = JSON.parse(localStorage.getItem("__sets_v1") || "null"); if (c && Date.now() - c.t < 7 * 864e5){ EDICIONES = c.s; return Promise.resolve(EDICIONES); } } catch(e){}
+    const TIPOS_SOBRE = ["expansion", "core", "masters", "draft_innovation", "funny", "starter"];
+    setsP = getJSON("https://api.scryfall.com/sets").then(j => {
+      EDICIONES = ((j && j.data) || []).filter(x => !x.digital && TIPOS_SOBRE.includes(x.set_type)).map(x => ({c: x.code, n: x.name, f: x.released_at || "", i: x.icon_svg_uri || ""}))
+        .sort((a, b) => b.f.localeCompare(a.f));
+      try { localStorage.setItem("__sets_v1", JSON.stringify({t: Date.now(), s: EDICIONES})); } catch(e){}
+      return EDICIONES;
+    }).catch(() => (setsP = null, []));
+    return setsP;
+  }
+  // Edición que nombra un texto ("Duskmourn Play Booster" → Duskmourn: House of Horror). Gana la coincidencia más larga.
+  function setDe(txt, sets){
+    const t = " " + fold(txt || "").replace(/[^a-z0-9]+/g, " ").trim() + " ";
+    if (t.trim().length < 2) return null;
+    let mejor = null, largo = 0;
+    sets.forEach(x => {
+      const n = fold(x.n).replace(/[^a-z0-9]+/g, " ").trim(), w = n.split(" ");
+      // nombre completo, código, y el comienzo del nombre ("Duskmourn" de "Duskmourn: House of Horror")
+      const corto = w[0].length >= 5 && !/^(magic|commander|edition|masters|core)$/.test(w[0]) ? w[0] : w.slice(0, 2).join(" ");
+      [n, x.c, corto].forEach((k, i) => { if (!k || k.length < 3) return; const ok = t.includes(" " + k + " ") || (i === 0 && (" " + n + " ").includes(t)); if (ok && k.length + (i === 0 ? 1 : 0) > largo){ largo = k.length + (i === 0 ? 1 : 0); mejor = x; } });
+    });
+    return mejor;
+  }
+  // Arte para el sobre: la ilustración de una carta destacada de esa edición
+  async function arteEdicion(code){
+    const art = c => c && ((c.image_uris && c.image_uris.art_crop) || (c.card_faces && c.card_faces[0] && c.card_faces[0].image_uris && c.card_faces[0].image_uris.art_crop)) || "";
+    for (const q of [`e:${code} is:booster r:m -t:basic`, `e:${code} r:m`, `e:${code} -t:basic`]){
+      try { const j = await getJSON("https://api.scryfall.com/cards/search?order=edhrec&q=" + encodeURIComponent(q)); if (j && j.data && j.data.length) return art(j.data[0]); } catch(e){}
+    }
+    return "";
+  }
+  const buscandoImg = new Set();
+  async function ponerImagen(id, forzar){
+    const x = PREMIOS[id]; if (!x || !x.nombre || (x.img && !forzar) || buscandoImg.has(id)) return;
+    buscandoImg.add(id);
+    try {
+      let extra = null;
+      if (x.tipo === "carta"){ const u = await imagenCarta(x.nombre); if (u) extra = {img: u}; }
+      else if (esSobre(x.tipo)){
+        const st = setDe(x.nombre, await cargarEdiciones());
+        if (st) extra = {set: st.c, setNombre: st.n, icono: st.i, img: await arteEdicion(st.c)};
+      }
+      if (extra && PREMIOS[id]){ await prGuardar(id, Object.assign({}, PREMIOS[id], extra)); pintarPremios(); if (view === "sorteo") renderSorteo(); }
+    } finally { buscandoImg.delete(id); }
+  }
+  // Al abrir la ventana: completa las imágenes que falten (premios cargados antes o sin internet)
+  async function completarImagenes(){ for (const x of stockPremios()) if (!x.img && x.nombre) await ponerImagen(x.id); }
+  // Etiqueta y sugerencias del campo según el tipo: edición para sobres, carta para cartas promo
+  function ajustarCampoNombre(){
+    const carta = $("prTipo").value === "carta";
+    $("prNombreL").textContent = carta ? "Carta (para la imagen)" : "Edición";
+    $("prNombre").placeholder = carta ? "Ej.: Munitions Expert" : "Ej.: Duskmourn";
+    $("prSug").innerHTML = "";
+    if (!carta) cargarEdiciones().then(l => { if ($("prTipo").value !== "carta") $("prSug").innerHTML = l.slice(0, 400).map(x => `<option value="${esc(x.n)}">`).join(""); });
   }
   // Sugerencias de nombres de cartas mientras se escribe (solo para "Carta promo")
   let sugT = 0;
@@ -4284,7 +4370,8 @@ html.gate #orgGate{display:flex;min-height:100vh;align-items:center;justify-cont
     if (c){
       const it = c.item && PREMIOS[c.item] ? Object.assign({id: c.item}, PREMIOS[c.item]) : null;
       const gid = "g:" + Date.now().toString(36) + rnd[2].toString(36).slice(0, 4);
-      premios[winner] = {g: gid, item: it ? it.id : null, txt: c.txt, img: c.img || ""};
+      const di = datosImg(c);
+      premios[winner] = {g: gid, item: it ? it.id : null, txt: c.txt, img: di.img || "", tipo: di.tipo || "", icono: di.icono || "", setNombre: di.setNombre || ""};
       if (it) prGuardar(it.id, Object.assign({}, PREMIOS[it.id], {cant: Math.max(0, (+PREMIOS[it.id].cant || 0) - 1)}));
       prGuardar(gid, {at: Date.now(), fecha: S.fecha || hoyISO(), liga: LIGA, ligaNom: nombreLigaActual(), jugador: pname(winner), clave: claveNombre(pname(winner)),
         item: it ? it.id : null, tipo: it ? it.tipo : "otro", nombre: it ? (it.nombre || "") : c.txt, img: c.img || "", spin: spinId});
